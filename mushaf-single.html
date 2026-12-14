@@ -1097,7 +1097,7 @@ $('#libBack').onclick = () => libHome();
   showUI();
   /* تثبيت كتطبيق + عمل دون إنترنت (يحتاج https أو localhost) */
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    Promise.resolve().catch(() => {});
   }
   if (sessionStorage.getItem('seen') === '1') $('#cover').classList.add('hide');
   $('#startBtn').onclick = () => {
