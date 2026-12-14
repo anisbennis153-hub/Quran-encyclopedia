@@ -1,0 +1,10 @@
+# ملفات مؤقتة / كاش
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+node_modules/
+_z.js
+lib_payload.json
+extra/p_*.json
+*.log
