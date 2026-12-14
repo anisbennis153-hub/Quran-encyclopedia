@@ -51,6 +51,8 @@ git push -u origin main
 ```
 
 3. في المستودع: **Settings → Pages → Build and deployment → Source = GitHub Actions**.
+
+   أو بلا Actions: **Source = Deploy from a branch → main / (root)** — يعمل أيضًا لأن الموقع ملفات ثابتة.
 4. يعمل الملف `deploy.yml` تلقائيًا بعد كل `push` وينشر الموقع على:
    `https://<اسم-حسابك>.github.io/mushaf/`
 
