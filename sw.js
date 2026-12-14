@@ -1,5 +1,5 @@
 /* عامل الخدمة: يجعل المصحف يعمل دون إنترنت بعد أول زيارة */
-const CACHE = 'mushaf-v2';
+const CACHE = 'mushaf-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
               './lib/tafdata.js', './lib/hadith.js', './lib/seerah.js'];
 
@@ -32,6 +32,18 @@ self.addEventListener('fetch', e => {
     );
     return;
   }
+  /* ملفات المكتبة (lib): الشبكة أولًا كي يصل التحديث، وإلا فمن الكاش */
+  if (url.pathname.indexOf('/lib/') !== -1) {
+    e.respondWith(
+      fetch(req).then(r => {
+        const copy = r.clone();
+        caches.open(CACHE).then(c => c.put(req, copy));
+        return r;
+      }).catch(() => caches.match(req))
+    );
+    return;
+  }
+
   /* بقية الملفات: من الكاش أولًا */
   e.respondWith(caches.match(req).then(r => r || fetch(req).then(resp => {
     const copy = resp.clone();
