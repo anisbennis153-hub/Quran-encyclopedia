@@ -99,6 +99,9 @@ padding:30px 22px;text-align:center;line-height:2.2;margin:18px 0}
 .p2stat b{display:block;font-size:21px;color:var(--p2e2);margin-bottom:3px}
 .p2stat span{font-size:11px;color:var(--p2ink2)}
 @media (max-width:640px){.p2grid{grid-template-columns:1fr}.p2top b{font-size:13.5px}.p2wrap{padding:14px 11px 90px}}
+#p2rotate{position:fixed;inset:0;z-index:6000;background:var(--p2e2);color:#f6efdd;display:none;
+align-items:center;justify-content:center;text-align:center;padding:24px;font-size:15px;line-height:2.2}
+@media (orientation:landscape) and (max-height:560px){#p2rotate{display:flex}}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 `;
   const st = document.createElement('style'); st.id = 'p2css'; st.textContent = CSS; document.head.appendChild(st);
@@ -1080,9 +1083,9 @@ padding:30px 22px;text-align:center;line-height:2.2;margin:18px 0}
 
   function runQuiz() {
     const body = P.$p('#p2body');
-    const q = quizState.list[quizState.i];
     clearInterval(quizState.timer);
     const draw = () => {
+      const q = quizState.list[quizState.i];
       const sel = quizState.answers[quizState.i];
       body.innerHTML = `
         <div class="p2card">
@@ -1872,9 +1875,66 @@ padding:30px 22px;text-align:center;line-height:2.2;margin:18px 0}
   }
 
   /* ================= الإقلاع ================= */
+  /* قفل الوضع العمودي على الهواتف فقط (اللوحي وسطح المكتب يبقى أفقيًا مقبولًا) */
+  function rotateGuard() {
+    if (document.getElementById('p2rotate')) return;
+    const d = document.createElement('div');
+    d.id = 'p2rotate';
+    d.setAttribute('role', 'alert');
+    d.innerHTML = `<div><div style="font-size:46px">📱</div><b style="font-size:17px">يرجى استخدام الوضع العمودي</b>
+      <div class="mini" style="margin-top:8px;opacity:.85">المصحف على الهاتف يعمل بالوضع العمودي فقط — لراحة القراءة ودقة تخطيط المصحف.</div></div>`;
+    document.body.appendChild(d);
+  }
+
+  /* أسهم تصفّح الآيات داخل لوح التفسير */
+  function ayaNavInit() {
+    const prev = document.getElementById('ayaPrev'), next = document.getElementById('ayaNext');
+    if (!prev || !next || prev.dataset.wired) return;
+    prev.dataset.wired = '1';
+    const sync = () => {
+      try {
+        if (typeof ayaCur === 'undefined' || !ayaCur) return;
+        const s = ayaCur.s, a = ayaCur.a;
+        prev.disabled = (s === 1 && a === 1);
+        next.disabled = (s === 114 && a === SURAS[113][2]);
+      } catch (e) { }
+    };
+    const move = dir => {
+      try {
+        if (typeof ayaCur === 'undefined' || !ayaCur) return;
+        let s = ayaCur.s, a = ayaCur.a;
+        if (dir < 0) {
+          if (a > 1) a--;
+          else if (s > 1) { s--; a = SURAS[s - 1][2]; }
+          else return;
+        } else {
+          if (a < SURAS[s - 1][2]) a++;
+          else if (s < 114) { s++; a = 1; }
+          else return;
+        }
+        openAyaSheet(s, a);
+        setTimeout(sync, 120);
+      } catch (e) { }
+    };
+    prev.onclick = () => move(-1);
+    next.onclick = () => move(1);
+    sync();
+    /* مزامنة حالة الأزرار عند كل فتح للوح (حتى من نقر الآية) */
+    try {
+      const _oas = window.openAyaSheet;
+      if (_oas && !_oas._p2wrapped) {
+        const wrap = function (s, a) { const r = _oas(s, a); setTimeout(sync, 120); return r; };
+        wrap._p2wrapped = true;
+        window.openAyaSheet = wrap;
+      }
+    } catch (e) { }
+  }
+
   function boot() {
     try {
       P.injectNav();
+      rotateGuard();
+      ayaNavInit();
       homeBanner();
       extraCoursesHook();
       notifLoop();

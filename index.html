@@ -336,7 +336,7 @@ html.night .hCard h3{color:var(--gold-2)}
 html.night .prayerGrid b i{color:var(--gold-2)}
 
 /* ===== لوح تفسير الآية (Bottom Sheet) ===== */
-#ayaSheet{position:fixed;inset:auto 0 0 0;z-index:110;max-height:78vh;display:none;flex-direction:column;
+#ayaSheet{position:fixed;inset:auto 0 0 0;z-index:130;max-height:78vh;display:none;flex-direction:column;
   background:var(--paper);border-radius:22px 22px 0 0;border-top:2px solid color-mix(in srgb,var(--gold) 45%,transparent);
   box-shadow:0 -18px 50px rgba(10,25,20,.30)}
 #ayaSheet.open{display:flex}
@@ -639,9 +639,11 @@ body.ap-on #ayaSheet{bottom:0}
 
 <!-- لوح تفسير الآية -->
 <div id="ayaSheet" role="dialog" aria-modal="true" aria-label="تفسير الآية">
-  <div class="sheetHead">
+  <div class="sheetHead" style="flex-wrap:wrap">
     <b id="ayaRef">—</b>
     <div class="spacer" style="flex:1"></div>
+    <button class="btn" id="ayaPrev" aria-label="الآية السابقة" title="الآية السابقة">‹ السابقة</button>
+    <button class="btn" id="ayaNext" aria-label="الآية التالية" title="الآية التالية">التالية ›</button>
     <button class="btn" id="ayaCopy" aria-label="نسخ الآية">📋 نسخ</button>
     <button class="btn" id="ayaShare" aria-label="مشاركة الآية">↗ مشاركة</button>
     <button class="btn" id="ayaClose" aria-label="إغلاق">✕</button>
@@ -2048,15 +2050,21 @@ $('#fontMinus').setAttribute('aria-label', 'تصغير الخط');
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
-  /* تثبيت التطبيق على أي جهاز */
+  /* تثبيت التطبيق: يُعرض فقط داخل المتصفح — يُخفى تمامًا عند التشغيل من التطبيق المثبَّت */
   let deferredPrompt = null;
   const installBtn = $('#installBtn');
+  const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+    || window.navigator.standalone === true
+    || (document.referrer || '').startsWith('android-app://');
+  if (isStandalone) { installBtn.classList.remove('show'); $('#installTip').classList.remove('show'); }
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
+    if (isStandalone) return;
     deferredPrompt = e;
     installBtn.classList.add('show');
   });
   installBtn.onclick = async () => {
+    if (isStandalone) return;
     if (deferredPrompt) {
       deferredPrompt.prompt();
       try { await deferredPrompt.userChoice; } catch (e) {}
@@ -2067,7 +2075,7 @@ $('#fontMinus').setAttribute('aria-label', 'تصغير الخط');
     }
   };
   $('#installTipClose').onclick = () => $('#installTip').classList.remove('show');
-  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) installBtn.classList.add('show');
+  if (!isStandalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) installBtn.classList.add('show');
   window.addEventListener('appinstalled', () => installBtn.classList.remove('show'));
   /* الوضع الأفقي مسموح — تخطيط عمودي أنيق في الحالتين (بدون قفل) */
   if (sessionStorage.getItem('seen') === '1') $('#cover').classList.add('hide');
