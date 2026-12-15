@@ -255,6 +255,45 @@ html.night #installTip h4{color:var(--gold)}
   .su .m{font-size:9.5px}
   .tb.hide-sm{display:none}
 }
+/* ===== المكتبة الصوتية ===== */
+.aud-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:12px}
+.aud-card{border:1px solid var(--line);border-radius:16px;padding:15px 17px;cursor:pointer;background:var(--paper-2);transition:.18s}
+.aud-card:hover{border-color:color-mix(in srgb,var(--gold) 48%,transparent);transform:translateY(-2px);box-shadow:0 10px 26px rgba(0,0,0,.10)}
+.aud-card .nm{font-size:15px;font-weight:700;margin-bottom:5px;line-height:1.7}
+.aud-card .tag{display:inline-block;font-size:10px;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--green) 15%,transparent);color:var(--green);margin-inline-end:6px}
+html.night .aud-card .tag{color:var(--gold)}
+.aud-card .sub{font-size:11.5px;color:var(--ink-2);line-height:1.85;margin-top:7px}
+.aud-sec{margin:20px 0 11px;font-size:14px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px}
+.aud-sec::after{content:'';flex:1;height:1px;background:var(--line)}
+.ep-row{display:flex;align-items:center;gap:11px;padding:10px 13px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:11px}
+.ep-row:hover{background:color-mix(in srgb,var(--gold) 11%,transparent)}
+.ep-row.playing{background:color-mix(in srgb,var(--green) 14%,transparent)}
+.ep-row .n{font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ep-row .go{width:31px;height:31px;flex:0 0 auto;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}
+html.night .ep-row .go{background:var(--accent)}
+/* مشغّل المكتبة الصوتية */
+#aplayer{position:fixed;z-index:72;bottom:10px;inset-inline:0;margin:auto;width:min(640px,96vw);display:none;flex-wrap:wrap;align-items:center;gap:7px;padding:9px 11px;border-radius:16px;background:linear-gradient(135deg,#2b2350,#3d2f70);color:#f1ecff;border:1px solid color-mix(in srgb,#9d8ce8 42%,transparent);box-shadow:0 16px 44px rgba(18,10,48,.42)}
+#aplayer.on{display:flex}
+#aplayer .ptxt{flex:1;min-width:0}
+#aplayer .ptxt b{display:block;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aplayer .ptxt span{font-size:10.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#aplayer .pbar{flex:1 1 100%;height:3px;border-radius:2px;background:rgba(255,255,255,.18);cursor:pointer;overflow:hidden}
+#aplayer .pbar i{display:block;height:100%;width:0;background:#c9b8ff}
+body.ap-on #player{bottom:calc(78px + env(safe-area-inset-bottom))}
+body.ap-on #installBtn{bottom:calc(136px + env(safe-area-inset-bottom))}
+/* قفل الوضع العمودي */
+#rotateLock{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:var(--paper);text-align:center;padding:30px}
+#rotateLock b{font-size:23px;display:block;margin-bottom:13px}
+#rotateLock p{font-size:15px;line-height:2.1;color:var(--ink-2)}
+@media (orientation:landscape) and (pointer:coarse){#rotateLock{display:flex}}
+/* تضليل الآية كاملة بلون بارد يبرز الكتابة */
+.ayahGlow{background:linear-gradient(180deg,color-mix(in srgb,#5fb8bf 36%,transparent),color-mix(in srgb,#5fb8bf 27%,transparent));border-radius:.45em;box-shadow:0 0 0 .09em color-mix(in srgb,#5fb8bf 30%,transparent);padding:.26em .2em;margin:.2em -.08em;transition:background .25s}
+.row.basmala.now{background:linear-gradient(180deg,color-mix(in srgb,#5fb8bf 36%,transparent),color-mix(in srgb,#5fb8bf 27%,transparent));border-radius:.5em}
+html.night .ayahGlow{background:linear-gradient(180deg,color-mix(in srgb,#3fa7b0 42%,transparent),color-mix(in srgb,#3fa7b0 32%,transparent))}
+/* القائمة: بطاقات أقسام أنيقة */
+.panel-body .sec{background:var(--paper-2);border:1px solid var(--line);border-radius:15px;padding:13px 15px;margin-bottom:11px}
+.panel-body .sec h5{margin:0 0 10px;font-size:12.5px;color:var(--green);letter-spacing:.2px;display:flex;align-items:center;gap:7px}
+html.night .panel-body .sec h5{color:var(--gold)}
 @media print{#bar,#player,#search,.panel,#scrim,#cover,#index,#pnum{display:none!important}
   body{background:#fff}#stage{inset:0;padding:0}#mushaf{box-shadow:none;border:none}}
 
@@ -285,10 +324,10 @@ html.night #installTip h4{color:var(--gold)}
 <div id="scrim"></div>
 
 <aside class="panel" id="sheet">
-  <div class="panel-head"><b>الاستماع والإعدادات</b><button class="x" id="sheetClose">✕</button></div>
+  <div class="panel-head"><b>☰ القائمة والإعدادات</b><button class="x" id="sheetClose">✕</button></div>
   <div class="panel-body">
     <div class="sec">
-      <h5>انتقال سريع</h5>
+      <h5>⚡ انتقال سريع</h5>
       <div class="rowline"><select id="suraSel"></select></div>
       <div class="rowline"><select id="juzSel"></select></div>
       <div class="rowline">
@@ -297,18 +336,18 @@ html.night #installTip h4{color:var(--gold)}
       </div>
     </div>
     <div class="sec">
-      <h5>القارئ والتلاوة</h5>
+      <h5>🎙 القارئ والتلاوة</h5>
       <div class="qgrid" id="qariList"></div>
     </div>
     <div class="sec">
-      <h5>المواضع</h5>
+      <h5>🔖 المواضع</h5>
       <div class="rowline">
         <button class="btn" id="bmBtn">حفظ علامة</button>
         <button class="btn" id="bmGo">الذهاب للعلامة</button>
       </div>
     </div>
     <div class="sec">
-      <h5>التلاوة والتكرار</h5>
+      <h5>🔁 التلاوة والتكرار</h5>
       <div class="rowline">
         <span style="font-size:12px;color:var(--ink-2)">تكرار كل آية</span>
         <div class="repgroup" id="repGroup">
@@ -324,14 +363,20 @@ html.night #installTip h4{color:var(--gold)}
       </div>
     </div>
     <div class="sec">
-      <h5>الموسوعة: التفاسير والحديث</h5>
+      <h5>📚 الموسوعة: التفاسير والكتب والصوتيات</h5>
       <div class="rowline">
-        <button class="btn gold" id="openLibrary" style="flex:1">📚 فتح المكتبة (تفاسير وأحاديث)</button>
+        <button class="btn gold" id="openLibrary" style="flex:1">📚 المكتبة — تفاسير وكتب</button>
       </div>
-      <div style="font-size:10.5px;color:var(--ink-2);line-height:1.7">الميسّر · السعدي · ابن كثير — تفسير الآية أسفل الصفحة بزر «تفسير». وفي المكتبة: الكتب الستة كاملة، والموطأ، والأربعون النووية، ورياض الصالحين، والشمائل المحمدية، وحصن المسلم، ومنهاج المسلم، والسيرة النبوية.</div>
+      <div class="rowline" style="margin-top:8px">
+        <button class="btn gold" id="openAudio" style="flex:1">🎧 المكتبة الصوتية — دروس ودروس</button>
+      </div>
+      <div class="rowline" style="margin-top:8px">
+        <button class="btn" id="installBtn2" style="flex:1">⬇ تثبيت التطبيق على جهازك</button>
+      </div>
+      <div style="font-size:10.5px;color:var(--ink-2);line-height:1.7;margin-top:8px">التفاسير: الميسّر · السعدي · ابن كثير · الطبري · القرطبي. الكتب: الكتب الستة والموطأ والأربعون النووية ورياض الصالحين والشمائل وحصن المسلم والداء والدواء والعقيدة الطحاوية. الصوتيات: دروس لشيوخ مغاربة ومشارقة — فريد الأنصاري والكتاني والريسوني والقرني والعودة والنابلسي — و4 قرّاء مغاربة.</div>
     </div>
     <div class="sec">
-      <h5>العرض</h5>
+      <h5>🖥 العرض</h5>
       <div class="rowline">
         <button class="btn" id="zPlus">+ حجم</button>
         <button class="btn" id="zMinus">− حجم</button>
@@ -388,6 +433,30 @@ html.night #installTip h4{color:var(--gold)}
   </div>
   <div id="libBody" class="ov-body"></div>
 </div>
+
+<!-- المكتبة الصوتية -->
+<div id="audioLib" class="overlay">
+  <div class="ov-head">
+    <b>🎧 المكتبة الصوتية</b>
+    <div class="spacer"></div>
+    <button class="btn" id="audBack" style="display:none">↩ رجوع</button>
+    <button class="btn" id="audClose">✕ إغلاق</button>
+  </div>
+  <div id="audBody" class="ov-body"></div>
+</div>
+
+<!-- مشغّل المكتبة الصوتية -->
+<div id="aplayer">
+  <button class="pbtn" id="apClose" title="إغلاق">✕</button>
+  <button class="pbtn main" id="apPlay" title="تشغيل/إيقاف">▶</button>
+  <button class="pbtn" id="apNext" title="التالي">⟩</button>
+  <div class="ptxt"><b id="apTitle">—</b><span id="apSub">—</span></div>
+  <div class="pbar" id="apbar"><i id="apbarI"></i></div>
+</div>
+<audio id="aAudio" preload="none"></audio>
+
+<!-- قفل الوضع العمودي -->
+<div id="rotateLock"><div><b>📱 الوضع العمودي</b><p>هذا التطبيق يعمل بالوضع العمودي فقط.<br>يرجى تدوير جهازك إلى الوضع العمودي.</p></div></div>
 
 <!-- تفسير الآيات -->
 <div id="tafsir" class="overlay">
@@ -708,11 +777,15 @@ function toggleSearch(on) { $('#search').classList.toggle('open', on); if (!on) 
 
 /* ==================== التمييز ==================== */
 function clearHl() { pageEl.querySelectorAll('.w.hl').forEach(w => w.classList.remove('hl')); }
-/* ---- تضليل الآية المقروءة: يغطي الآية كاملة ويواكب الصوت دائمًا ---- */
+/* ---- تضليل الآية المقروءة: كتلة واحدة بلون بارد تغطي مساحة الآية كاملة ---- */
 let nowMark = null;   /* {s,a} للآية الجارية أو {bsm:رقم السورة} للبسملة */
 function applyNow() {
-  pageEl.querySelectorAll('.w.now').forEach(w => w.classList.remove('now'));
-  pageEl.querySelectorAll('.end.nowend').forEach(w => w.classList.remove('nowend'));
+  /* إزالة أي تضليل سابق */
+  pageEl.querySelectorAll('.ayahGlow').forEach(g => {
+    const p = g.parentNode;
+    while (g.firstChild) p.insertBefore(g.firstChild, g);
+    p.removeChild(g);
+  });
   pageEl.querySelectorAll('.row.basmala.now').forEach(w => w.classList.remove('now'));
   if (!nowMark) return;
   if (nowMark.bsm) {
@@ -720,11 +793,23 @@ function applyNow() {
     if (rb) { rb.classList.add('now'); rb.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
     return;
   }
+  /* تغليف كل أجزاء الآية (عبر كل سطر) في كتلة تضليل واحدة */
   const sel = `.w[data-s="${nowMark.s}"][data-a="${nowMark.a}"]`;
-  const ws = pageEl.querySelectorAll(sel);
-  ws.forEach(w => w.classList.add('now'));
-  pageEl.querySelectorAll(`.end[data-s="${nowMark.s}"][data-a="${nowMark.a}"]`).forEach(e => e.classList.add('nowend'));
-  const first = ws[0];
+  let first = null;
+  pageEl.querySelectorAll('.line').forEach(line => {
+    const ws = [...line.querySelectorAll(sel)];
+    if (!ws.length) return;
+    const nodes = [...line.childNodes];
+    let i0 = nodes.indexOf(ws[0]), i1 = nodes.indexOf(ws[ws.length - 1]);
+    const endEl = line.querySelector(`.end[data-s="${nowMark.s}"][data-a="${nowMark.a}"]`);
+    if (endEl) i1 = Math.max(i1, nodes.indexOf(endEl));
+    if (i0 < 0 || i1 < 0) return;
+    const wrap = document.createElement('span');
+    wrap.className = 'ayahGlow';
+    line.insertBefore(wrap, nodes[i0]);
+    for (let i = i0; i <= i1; i++) wrap.appendChild(nodes[i]);
+    if (!first) first = wrap;
+  });
   if (first) {
     const r = first.getBoundingClientRect();
     if (r.top < 70 || r.bottom > (window.innerHeight - 90)) first.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -961,7 +1046,7 @@ async function need(part) {
   const o = await inflate(LIBZ[part]);
   if (part === 'hadith') { LIB.HD = o.HD; LIB.ARB = o.ARB; }
   if (part === 'riyad') { LIB.RY = o; }
-  if (COLLS.includes(part) || TEXTS.includes(part) || part.indexOf('taf_') === 0) { LIB['_' + part] = o; return; }
+  if (COLLS.includes(part) || TEXTS.includes(part) || part === 'audio' || part.indexOf('taf_') === 0) { LIB['_' + part] = o; return; }
   if (part === 'seerah') { LIB.SEER = o.SEER; LIB.MH = o.MH; LIB.MHX = o.MHX; }
   LIB['_' + part] = 1;
 }
@@ -1026,6 +1111,7 @@ function libHome() {
   $('#libTitle').textContent = 'المكتبة';
   $('#libBack').style.display = 'none';
   $('#libBody').innerHTML = '<div class="srcnote">اختر مصدرًا. التفاسير متاحة أيضًا مباشرة أسفل صفحة المصحف بزر «تفسير».</div>' +
+    `<div class="bookrow" data-book="audio"><div class="bi">🎧</div><div><div class="bt">المكتبة الصوتية</div><div class="bs">دروس شيوخ مغاربة ومشارقة — فريد الأنصاري والكتاني والريسوني والقرني والعودة والنابلسي — و4 قرّاء مغاربة</div></div></div>` +
     BOOKS.map(b => `<div class="bookrow" data-book="${b.id}">
       <div class="bi">${b.ic}</div><div><div class="bt">${b.t}</div><div class="bs">${b.s}</div></div></div>`).join('');
   $('#libBody').querySelectorAll('.bookrow').forEach(el => el.onclick = () => openBook(el.dataset.book));
@@ -1033,6 +1119,7 @@ function libHome() {
 
 async function openBook(id) {
   $('#libBack').style.display = '';
+  if (id === 'audio') { $('#library').classList.remove('open'); return openAudioLib(); }
   if (id === 'tafsir') { await need('tafdata'); return libTafsir(); }
   if (id === 'bukhari' || id === 'muslim') { busy('جارٍ تحميل الصحيحين…'); try { await need('hadith'); } catch(e){ return busy('تعذّر تحميل البيانات.'); } return libHadithBook(id); }
   if (id === 'arbain') { busy('جارٍ التحميل…'); try { await need('hadith'); } catch(e){ return busy('تعذّر تحميل البيانات.'); } return libArbain(); }
@@ -1225,6 +1312,92 @@ function libTextPage(id) {
   $('#libBody').scrollTop = 0;
 }
 
+/* ==================== المكتبة الصوتية ==================== */
+const aAudio = $('#aAudio'), aplayer = $('#aplayer');
+let apList = [], apIdx = 0;
+function apUrl(u) { const i = u.lastIndexOf('/'); return u.slice(0, i + 1) + encodeURIComponent(u.slice(i + 1)); }
+function apPlay(sub) {
+  const it = apList[apIdx];
+  if (!it) return;
+  aAudio.src = apUrl(it.u);
+  $('#apTitle').textContent = it.t;
+  $('#apSub').textContent = sub || '';
+  aplayer.classList.add('on');
+  document.body.classList.add('ap-on');
+  aAudio.play().catch(() => {});
+}
+function apPlayList(list, idx, sub) { apList = list; apIdx = idx; apPlay(sub); }
+aAudio.onplay = () => { $('#apPlay').textContent = '❚❚'; };
+aAudio.onpause = () => { $('#apPlay').textContent = '▶'; };
+aAudio.onended = () => { if (apIdx < apList.length - 1) { apIdx++; apPlay($('#apSub').textContent); } };
+aAudio.ontimeupdate = () => { if (aAudio.duration) $('#apbarI').style.width = (aAudio.currentTime / aAudio.duration * 100).toFixed(1) + '%'; };
+$('#apPlay').onclick = () => { if (!aAudio.src) return; if (aAudio.paused) aAudio.play().catch(()=>{}); else aAudio.pause(); };
+$('#apNext').onclick = () => { if (apIdx < apList.length - 1) { apIdx++; apPlay($('#apSub').textContent); } };
+$('#apClose').onclick = () => { aAudio.pause(); aAudio.src = ''; aplayer.classList.remove('on'); document.body.classList.remove('ap-on'); };
+$('#apbar').onclick = e => { if (!aAudio.duration) return; const r = e.currentTarget.getBoundingClientRect(); aAudio.currentTime = ((r.right - e.clientX) / r.width) * aAudio.duration; };
+
+/* شاشات المكتبة الصوتية: الرئيسية ← الشيخ ← السلسلة / القارئ ← السور */
+let audStack = [];
+function audPush(v) { audStack.push(v); audRender(); }
+$('#audBack').onclick = () => { if (audStack.length > 1) { audStack.pop(); audRender(); } };
+$('#audClose').onclick = () => $('#audioLib').classList.remove('open');
+function audRender() {
+  const v = audStack[audStack.length - 1];
+  const B = $('#audBody');
+  $('#audBack').style.display = audStack.length > 1 ? '' : 'none';
+  if (!v || !LIB._audio) return;
+  const A = LIB._audio;
+  if (v.k === 'home') {
+    B.innerHTML =
+      '<div class="aud-sec">🕌 شيوخ المكتبة — دروس دينية</div><div class="aud-grid">' +
+      A.scholars.map(s => `<div class="aud-card" data-s="${s.id}">
+        <div class="nm">${s.n}</div>
+        <div><span class="tag">${s.r}</span><span class="tag">${s.series.length} سلاسل</span><span class="tag">${s.series.reduce((a,x)=>a+x.eps.length,0)} حلقة</span></div>
+        <div class="sub">${s.b}</div></div>`).join('') +
+      '</div><div class="aud-sec">🎧 قرّاء من المغرب — التلاوات</div><div class="aud-grid">' +
+      A.reciters.map(r => `<div class="aud-card" data-r="${r.id}">
+        <div class="nm">${r.n}</div>
+        <div><span class="tag">${r.r}</span><span class="tag">${r.riw}</span><span class="tag">المصحف كاملًا</span></div>
+        <div class="sub">تلاوة السور كاملة بصوت القارئ المغربي</div></div>`).join('') + '</div>';
+    B.querySelectorAll('[data-s]').forEach(el => el.onclick = () => audPush({ k: 'scholar', id: el.dataset.s }));
+    B.querySelectorAll('[data-r]').forEach(el => el.onclick = () => audPush({ k: 'reciter', id: el.dataset.r }));
+  } else if (v.k === 'scholar') {
+    const s = A.scholars.find(x => x.id === v.id);
+    B.innerHTML = `<div class="srcnote" style="margin-bottom:12px">${s.b}</div>` +
+      s.series.map(ser => `<div class="ep-row" data-ser="${ser.id}">
+        <div class="go">▶</div>
+        <div class="n"><b>${ser.t}</b> <span style="opacity:.7;font-size:11px">— ${ser.eps.length} حلقة</span></div></div>`).join('');
+    B.querySelectorAll('[data-ser]').forEach(el => el.onclick = () => audPush({ k: 'series', id: v.id, ser: el.dataset.ser }));
+  } else if (v.k === 'series') {
+    const s = A.scholars.find(x => x.id === v.id);
+    const ser = s.series.find(x => x.id === v.ser);
+    B.innerHTML = `<div class="aud-sec">${ser.t} — ${ser.eps.length} حلقة</div>` +
+      ser.eps.map((e, i) => `<div class="ep-row" data-i="${i}"><div class="go">▶</div><div class="n">${e.t}</div></div>`).join('');
+    B.querySelectorAll('[data-i]').forEach(el => el.onclick = () => {
+      apPlayList(ser.eps.map(e => ({ t: e.t, u: e.u })), +el.dataset.i, `${s.n} — ${ser.t}`);
+      B.querySelectorAll('.ep-row').forEach(r => r.classList.toggle('playing', r === el));
+    });
+  } else if (v.k === 'reciter') {
+    const r = A.reciters.find(x => x.id === v.id);
+    B.innerHTML = `<div class="srcnote" style="margin-bottom:12px">${r.n} — ${r.riw} — اختر السورة</div>` +
+      SURAS.map((S, i) => `<div class="ep-row" data-s="${i+1}"><div class="go">▶</div><div class="n">سورة ${S[1]} <span style="opacity:.65;font-size:10.5px">(${toAr(S[2])} آية)</span></div></div>`).join('');
+    B.querySelectorAll('[data-s]').forEach(el => el.onclick = () => {
+      const list = SURAS.map((S, j) => ({ t: 'سورة ' + S[1], u: r.server + String(j + 1).padStart(3, '0') + '.mp3' }));
+      apPlayList(list, +el.dataset.s - 1, `${r.n} — ${r.riw}`);
+      B.querySelectorAll('.ep-row').forEach(x => x.classList.toggle('playing', x === el));
+    });
+  }
+  B.scrollTop = 0;
+}
+async function openAudioLib() {
+  $('#audioLib').classList.add('open');
+  $('#audBody').innerHTML = '<div class="srcnote" style="text-align:center;padding:30px 0">جارٍ التحميل…</div>';
+  try { await need('audio'); } catch (e) { $('#audBody').innerHTML = '<div class="srcnote" style="text-align:center;padding:30px 0">تعذّر تحميل البيانات.</div>'; return; }
+  audStack = [{ k: 'home' }]; audRender();
+}
+$('#openAudio').onclick = () => { openSheet(false); openAudioLib(); };
+$('#installBtn2').onclick = () => { openSheet(false); $('#installBtn').click(); };
+
 /* ---------- منهاج المسلم ---------- */
 let mhPage = 3;
 function libManhaj() {
@@ -1315,6 +1488,9 @@ $('#libBack').onclick = () => libHome();
   $('#installTipClose').onclick = () => $('#installTip').classList.remove('show');
   if (/iphone|ipad|ipod/i.test(navigator.userAgent)) installBtn.classList.add('show');
   window.addEventListener('appinstalled', () => installBtn.classList.remove('show'));
+  /* الوضع العمودي فقط: محاولة قفل الاتجاه عند أول تفاعل */
+  const lockPortrait = () => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(()=>{}); } catch (e) {} };
+  document.addEventListener('click', lockPortrait, { once: true });
   if (sessionStorage.getItem('seen') === '1') $('#cover').classList.add('hide');
   $('#startBtn').onclick = () => {
     $('#cover').classList.add('hide');
