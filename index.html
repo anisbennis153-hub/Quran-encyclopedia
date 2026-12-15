@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="المصحف">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>المصحف الشريف — حفص عن عاصم</title>
@@ -180,10 +180,10 @@ select,input[type=text],input[type=search]{font-family:inherit;font-size:13px;pa
 .pbar{flex:1 1 100%;height:3px;border-radius:2px;background:rgba(255,255,255,.18);cursor:pointer;overflow:hidden}
 .pbar i{display:block;height:100%;width:0;background:var(--gold)}
 /* زر تثبيت التطبيق على الجهاز */
-#installBtn{position:fixed;z-index:75;bottom:calc(66px + env(safe-area-inset-bottom));inset-inline-start:12px;display:none;align-items:center;gap:7px;padding:10px 16px;border-radius:999px;border:1px solid color-mix(in srgb,var(--gold) 60%,transparent);background:linear-gradient(135deg,var(--green),color-mix(in srgb,var(--green) 75%,#000));color:#f6efdd;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.30);font-family:inherit}
+#installBtn{position:fixed;z-index:140;bottom:calc(66px + env(safe-area-inset-bottom));inset-inline-start:12px;display:none;align-items:center;gap:7px;padding:10px 16px;border-radius:999px;border:1px solid color-mix(in srgb,var(--gold) 60%,transparent);background:linear-gradient(135deg,var(--green),color-mix(in srgb,var(--green) 75%,#000));color:#f6efdd;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.30);font-family:inherit}
 #installBtn.show{display:inline-flex}
 #installBtn:hover{filter:brightness(1.12)}
-#installTip{position:fixed;z-index:80;bottom:calc(118px + env(safe-area-inset-bottom));inset-inline-start:12px;width:min(360px,92vw);padding:16px 18px;border-radius:16px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);background:var(--paper);color:var(--ink);font-size:13px;line-height:2;display:none;box-shadow:0 14px 38px rgba(0,0,0,.32)}
+#installTip{position:fixed;z-index:145;bottom:calc(118px + env(safe-area-inset-bottom));inset-inline-start:12px;width:min(360px,92vw);padding:16px 18px;border-radius:16px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);background:var(--paper);color:var(--ink);font-size:13px;line-height:2;display:none;box-shadow:0 14px 38px rgba(0,0,0,.32)}
 #installTip.show{display:block}
 #installTip h4{margin:0 0 8px;font-size:14px;color:var(--green)}
 html.night #installTip h4{color:var(--gold)}
@@ -2075,7 +2075,7 @@ $('#fontMinus').setAttribute('aria-label', 'تصغير الخط');
     }
   };
   $('#installTipClose').onclick = () => $('#installTip').classList.remove('show');
-  if (!isStandalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) installBtn.classList.add('show');
+  if (!isStandalone && /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent)) installBtn.classList.add('show');
   window.addEventListener('appinstalled', () => installBtn.classList.remove('show'));
   /* الوضع الأفقي مسموح — تخطيط عمودي أنيق في الحالتين (بدون قفل) */
   if (sessionStorage.getItem('seen') === '1') $('#cover').classList.add('hide');

@@ -1,10 +1,18 @@
 /* عامل الخدمة: يجعل المصحف يعمل دون إنترنت بعد أول زيارة */
-const CACHE = 'mushaf-v5';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './phase2.js', './icon-192.png', './icon-512.png',
-              './lib/tafdata.js', './lib/hadith.js', './lib/seerah.js'];
+const CACHE = 'mushaf-v6';
+/* نواة خفيفة فقط — تسجيل سريع وناجح حتى على شبكات المحمول الضعيفة */
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './phase2.js',
+              './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  /* كل ملف مستقل: فشل واحد لا يُسقط التسجيل (وليس addAll الذرية) */
+  e.waitUntil(
+    caches.open(CACHE).then(c =>
+      Promise.all(CORE.map(u =>
+        fetch(u).then(r => { if (r && r.ok) return c.put(u, r); }).catch(() => {})
+      ))
+    ).then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', e => {
@@ -32,8 +40,9 @@ self.addEventListener('fetch', e => {
     );
     return;
   }
-  /* ملفات المكتبة (lib): الشبكة أولًا كي يصل التحديث، وإلا فمن الكاش */
-  if (url.pathname.indexOf('/lib/') !== -1) {
+  /* ملفات الكود والبيانات (lib + js + css + manifest): الشبكة أولًا كي يصل التحديث دائمًا */
+  if (url.pathname.indexOf('/lib/') !== -1 || url.pathname.endsWith('.js') ||
+      url.pathname.endsWith('.css') || url.pathname.endsWith('.webmanifest')) {
     e.respondWith(
       fetch(req).then(r => {
         const copy = r.clone();
@@ -44,7 +53,7 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  /* بقية الملفات: من الكاش أولًا */
+  /* بقية الملفات (الأيقونات والصور): من الكاش أولًا */
   e.respondWith(caches.match(req).then(r => r || fetch(req).then(resp => {
     const copy = resp.clone();
     caches.open(CACHE).then(c => c.put(req, copy));
