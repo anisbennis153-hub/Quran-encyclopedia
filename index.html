@@ -305,7 +305,7 @@ select,input[type=text],input[type=search]{font-family:inherit;font-size:13px;pa
       <div class="rowline">
         <button class="btn gold" id="openLibrary" style="flex:1">📚 فتح المكتبة (تفاسير وأحاديث)</button>
       </div>
-      <div style="font-size:10.5px;color:var(--ink-2);line-height:1.7">الميسّر · السعدي · ابن كثير — تفسير الآية أسفل الصفحة بزر «تفسير». والبخاري ومسلم والأربعون النووية ومنهاج المسلم والسيرة النبوية في المكتبة.</div>
+      <div style="font-size:10.5px;color:var(--ink-2);line-height:1.7">الميسّر · السعدي · ابن كثير — تفسير الآية أسفل الصفحة بزر «تفسير». وفي المكتبة: البخاري ومسلم والأربعون النووية ورياض الصالحين ومنهاج المسلم والسيرة النبوية.</div>
     </div>
     <div class="sec">
       <h5>العرض</h5>
@@ -874,6 +874,7 @@ async function need(part) {
   if (!LIBZ[part]) await loadScript('lib/' + part + '.js');
   const o = await inflate(LIBZ[part]);
   if (part === 'hadith') { LIB.HD = o.HD; LIB.ARB = o.ARB; }
+  if (part === 'riyad') { LIB.RY = o; }
   if (part === 'seerah') { LIB.SEER = o.SEER; LIB.MH = o.MH; LIB.MHX = o.MHX; }
   LIB['_' + part] = 1;
 }
@@ -912,6 +913,7 @@ const BOOKS = [
   { id:'bukhari',  ic:'🕌', t:'صحيح البخاري', s:'7277 حديثًا في 97 كتابًا' },
   { id:'muslim',   ic:'🕌', t:'صحيح مسلم', s:'7459 حديثًا في 57 كتابًا' },
   { id:'arbain',   ic:'🌟', t:'الأربعون النووية', s:'42 حديثًا — المتون كاملة مع المصدر' },
+  { id:'riyad',    ic:'🌿', t:'رياض الصالحين', s:'1896 حديثًا في 366 بابًا — الإمام النووي' },
   { id:'manhaj',   ic:'🧭', t:'منهاج المسلم', s:'أبو بكر الجزائري — العقيدة والآداب والأخلاق والعبادات والمعاملات' },
   { id:'seerah',   ic:'🌙', t:'السيرة النبوية', s:'353 موضعًا في السيرة والشمائل والأخلاق مع الشرح' },
 ];
@@ -930,6 +932,7 @@ async function openBook(id) {
   if (id === 'tafsir') { await need('tafdata'); return libTafsir(); }
   if (id === 'bukhari' || id === 'muslim') { busy('جارٍ تحميل الصحيحين…'); try { await need('hadith'); } catch(e){ return busy('تعذّر تحميل البيانات.'); } return libHadithBook(id); }
   if (id === 'arbain') { busy('جارٍ التحميل…'); try { await need('hadith'); } catch(e){ return busy('تعذّر تحميل البيانات.'); } return libArbain(); }
+  if (id === 'riyad') { busy('جارٍ التحميل…'); try { await need('riyad'); } catch(e){ return busy('تعذّر تحميل البيانات.'); } return libRiyad(); }
   if (id === 'manhaj' || id === 'seerah') { busy('جارٍ التحميل…'); try { await need('seerah'); } catch(e){ return busy('تعذّر تحميل البيانات.'); } return id === 'manhaj' ? libManhaj() : libSeerah(); }
 }
 
@@ -1016,6 +1019,44 @@ function libArbain() {
     $('#libBody').innerHTML = `<div class="hd-full"><div class="h-txt">${h.x}</div>
       ${h.src ? `<div class="h-sec"><h5>التخريج</h5><p>${h.src}</p></div>` : ''}
       <div class="srcnote" style="margin-top:10px">من الأربعين النووية للإمام يحيى بن شرف النووي</div></div>`;
+    $('#libBody').scrollTop = 0;
+  });
+  $('#libBody').scrollTop = 0;
+}
+
+/* ---------- رياض الصالحين ---------- */
+function libRiyad() {
+  $('#libTitle').textContent = 'رياض الصالحين — الكتب';
+  $('#libBody').innerHTML = `<div class="srcnote">رياض الصالحين للإمام النووي — ${LIB.RY.H.length} حديثًا في ${LIB.RY.C.length} بابًا، في ${LIB.RY.B.length} كتابًا.</div>` +
+    LIB.RY.B.map((b, bi) => `<div class="bookrow" data-bi="${bi}"><div class="bi">${bi+1}</div><div><div class="bt">${b[0]}</div><div class="bs">${b[2]} حديثًا · ${b[1]} بابًا</div></div></div>`).join('');
+  $('#libBody').querySelectorAll('.bookrow').forEach(el => el.onclick = () => libRyBook(+el.dataset.bi));
+  $('#libBody').scrollTop = 0;
+}
+function libRyBook(bi) {
+  const chs = LIB.RY.C.map((c, ci) => [ci, c]).filter(x => x[1][0] === bi);
+  $('#libTitle').textContent = LIB.RY.B[bi][0] + ' — ' + chs.length + ' بابًا';
+  $('#libBody').innerHTML = `<div class="bookrow" id="ryAll"><div class="bi">≡</div><div><div class="bt">كل الأحاديث في الكتاب</div><div class="bs">${LIB.RY.B[bi][2]} حديثًا</div></div></div>` +
+    `<div class="bookrow" id="ryUp"><div class="bi">↩</div><div><div class="bt">جميع كتب رياض الصالحين</div><div class="bs">العودة لفهرس الكتب</div></div></div>` +
+    chs.map(([ci, c]) => `<div class="hd" data-ci="${ci}"><div class="num">✦</div><div><div class="tt">${c[1]}</div><div class="ss">${c[2]} حديثًا</div></div></div>`).join('');
+  $('#ryAll').onclick = () => libRyList(-1, bi);
+  $('#ryUp').onclick = () => libRiyad();
+  $('#libBody').querySelectorAll('.hd').forEach(el => el.onclick = () => libRyList(+el.dataset.ci, bi));
+  $('#libBody').scrollTop = 0;
+}
+function libRyList(ci, bi) {
+  const list = ci >= 0 ? LIB.RY.H.filter(h => h.c === ci) : LIB.RY.H.filter(h => LIB.RY.C[h.c][0] === bi);
+  const title = ci >= 0 ? LIB.RY.C[ci][1] : LIB.RY.B[bi][0];
+  $('#libTitle').textContent = title + ' — ' + list.length + ' حديثًا';
+  $('#libBody').innerHTML = `<div class="bookrow" id="ryUp2"><div class="bi">↩</div><div><div class="bt">${LIB.RY.B[bi][0]}</div><div class="bs">العودة لفهرس الأبواب</div></div></div>` +
+    list.map((h, j) => `<div class="hd" data-j="${j}"><div class="num">${h.n}</div><div><div class="tt">${h.t}</div><div class="ss">رياض الصالحين ${h.n}</div></div></div>`).join('');
+  $('#ryUp2').onclick = () => libRyBook(bi);
+  $('#libBody').querySelectorAll('.hd').forEach(el => el.onclick = () => {
+    const h = list[+el.dataset.j];
+    $('#libTitle').textContent = 'الحديث ' + h.n;
+    $('#libBody').innerHTML = `<div class="hd-full"><div class="h-txt">${h.x}</div>
+      ${h.s ? `<div class="h-sec"><h5>التخريج</h5><p style="font-size:11.5px;color:var(--ink-2)">${h.s}</p></div>` : ''}
+      ${h.g ? `<div class="srcnote" style="margin-top:10px">الدرجة: ${h.g}</div>` : ''}
+      <div class="srcnote" style="margin-top:6px">رياض الصالحين للإمام النووي — الحديث ${h.n} · ${title}</div></div>`;
     $('#libBody').scrollTop = 0;
   });
   $('#libBody').scrollTop = 0;
