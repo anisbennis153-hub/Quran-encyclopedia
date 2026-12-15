@@ -336,6 +336,7 @@ html.night .hCard h3{color:var(--gold-2)}
 html.night .prayerGrid b i{color:var(--gold-2)}
 
 /* ===== لوح تفسير الآية (Bottom Sheet) ===== */
+#ayaSheet .sheetHead .btn{min-height:42px;min-width:44px}
 #ayaSheet{position:fixed;inset:auto 0 0 0;z-index:130;max-height:78vh;display:none;flex-direction:column;
   background:var(--paper);border-radius:22px 22px 0 0;border-top:2px solid color-mix(in srgb,var(--gold) 45%,transparent);
   box-shadow:0 -18px 50px rgba(10,25,20,.30)}
@@ -444,7 +445,7 @@ body.ap-on #ayaSheet{bottom:0}
       <h5>📜 المصادر ونسب المحتوى</h5>
       <div class="mini" style="line-height:2">
         • النص القرآني وعلامات الوقف: مشروع تنزيل (Tanzil) · تخطيط الصفحات: QCF المدني 1405.<br>
-        • التفاسير: الميسّر (المجمع الملكي) · السعدي · ابن كثير · الطبري · القرطبي — نصوص منشورة موثقة، كل تفسير منسوب لمؤلفه.<br>
+        • التفاسير: الميسّر (المجمع الملكي) · السعدي · ابن كثير · الطبري · القرطبي · الظلال (سيد قطب) — نصوص منشورة موثقة، كل تفسير منسوب لمؤلفه.<br>
         • الحديث والكتب: الكتب الستة والموطأ وأربعون النووية ورياض الصالحين — نسخ محققة منشورة.<br>
         • التلاوات: everyayah.com · cdn.islamic.network · mp3quran.net.<br>
         • الدروس الصوتية: أرشيف الإنترنت (archive.org) — كل حلقة معروضة بمصدرها الأصلي.<br>
@@ -463,7 +464,7 @@ body.ap-on #ayaSheet{bottom:0}
       <div class="rowline" style="margin-top:8px">
         <button class="btn" id="installBtn2" style="flex:1">⬇ تثبيت التطبيق على جهازك</button>
       </div>
-      <div style="font-size:10.5px;color:var(--ink-2);line-height:1.7;margin-top:8px">التفاسير: الميسّر · السعدي · ابن كثير · الطبري · القرطبي. الكتب: الكتب الستة والموطأ والأربعون النووية ورياض الصالحين والشمائل وحصن المسلم والداء والدواء والعقيدة الطحاوية. الصوتيات: دروس لشيوخ مغاربة ومشارقة — فريد الأنصاري والكتاني والريسوني والقرني والعودة والنابلسي — و4 قرّاء مغاربة.</div>
+      <div style="font-size:10.5px;color:var(--ink-2);line-height:1.7;margin-top:8px">التفاسير: الميسّر · السعدي · ابن كثير · الطبري · القرطبي · الظلال (سيد قطب). الكتب: الكتب الستة والموطأ والأربعون النووية ورياض الصالحين والشمائل وحصن المسلم والداء والدواء والعقيدة الطحاوية. الصوتيات: دروس لشيوخ مغاربة ومشارقة — فريد الأنصاري والكتاني والريسوني والقرني والعودة والنابلسي — و4 قرّاء مغاربة.</div>
     </div>
     <div class="sec">
       <h5>🖥 العرض</h5>
@@ -568,6 +569,7 @@ body.ap-on #ayaSheet{bottom:0}
       <option value="ibnkathir">ابن كثير</option>
       <option value="tabari">الطبري</option>
       <option value="qurtubi">القرطبي</option>
+      <option value="zilal">ظلال القرآن</option>
     </select>
     <button class="btn" id="tafClose">✕ إغلاق</button>
   </div>
@@ -1238,7 +1240,8 @@ const TAFS = {
   saadi:{n:'السعدي', a:'تيسير الكريم الرحمن — عبد الرحمن بن ناصر السعدي'},
   ibnkathir:{n:'ابن كثير', a:'تفسير القرآن العظيم — إسماعيل بن عمر ابن كثير'},
   tabari:{n:'الطبري', a:'جامع البيان عن تأويل آي القرآن — الإمام محمد بن جرير الطبري', lazy:1},
-  qurtubi:{n:'القرطبي', a:'الجامع لأحكام القرآن — الإمام محمد بن أحمد القرطبي', lazy:1}
+  qurtubi:{n:'القرطبي', a:'الجامع لأحكام القرآن — الإمام محمد بن أحمد القرطبي', lazy:1},
+  zilal:{n:'ظلال القرآن', a:'في ظلال القرآن — سيد قطب', lazy:1}
 };
 let curTaf = store.getItem('ltaf') || 'muyassar';
 
@@ -1294,8 +1297,8 @@ async function openTafsir() {
     try {
       await need('taf_' + curTaf);
       let o = LIB['_taf_' + curTaf];
-      for (let i2 = 0; i2 < 30 && (!o || !o.T); i2++) { await new Promise(r => setTimeout(r, 100)); o = LIB['_taf_' + curTaf]; }
-      LIB.TAF[curTaf] = (o && o.T) || {};
+      for (let i2 = 0; i2 < 30 && (!o || !(o.T || o.P)); i2++) { await new Promise(r => setTimeout(r, 100)); o = LIB['_taf_' + curTaf]; }
+      LIB.TAF[curTaf] = (o && o.T) || tafMap(curTaf) || {};
     }
     catch (e) { $('#tafBody').innerHTML = '<div class="srcnote" style="text-align:center;padding:24px">تعذّر تحميل بيانات التفسير. حاول لاحقًا.</div>'; return; }
   }
@@ -1314,7 +1317,7 @@ $('#tafPick').onchange = e => { curTaf = e.target.value; store.setItem('ltaf', c
 
 /* ---------- شجرة المكتبة ---------- */
 const BOOKS = [
-  { id:'tafsir',   ic:'📖', t:'التفاسير', s:'الميسّر · السعدي · ابن كثير — تُعرض مع كل آية' },
+  { id:'tafsir',   ic:'📖', t:'التفاسير', s:'الميسّر · السعدي · ابن كثير · الطبري · القرطبي · الظلال — مع كل آية' },
   { id:'bukhari',  ic:'🕌', t:'صحيح البخاري', s:'7277 حديثًا في 97 كتابًا' },
   { id:'muslim',   ic:'🕌', t:'صحيح مسلم', s:'7459 حديثًا في 57 كتابًا' },
   { id:'abudawud', ic:'🕌', t:'سنن أبي داود', s:'5274 حديثًا في 43 كتابًا' },
@@ -1685,13 +1688,14 @@ $('#libBack').onclick = () => libHome();
 /* ==================== Phase 1: لوح الآية + المشغّل الموحّد + الرئيسية ==================== */
 
 /* ---------- لوح تفسير الآية ---------- */
-const TAF_NAMES = { muyassar:'الميسّر', saadi:'السعدي', ibnkathir:'ابن كثير', tabari:'الطبري', qurtubi:'القرطبي' };
+const TAF_NAMES = { muyassar:'الميسّر', saadi:'السعدي', ibnkathir:'ابن كثير', tabari:'الطبري', qurtubi:'القرطبي', zilal:'ظلال القرآن' };
 const TAF_AUTH = {
   muyassar:'إعداد مجمع الملك فهد لطباعة المصحف الشريف',
   saadi:'تيسير الكريم الرحمن — عبد الرحمن بن ناصر السعدي',
   ibnkathir:'تفسير القرآن العظيم — إسماعيل بن عمر ابن كثير',
   tabari:'جامع البيان — محمد بن جرير الطبري',
-  qurtubi:'الجامع لأحكام القرآن — محمد بن أحمد القرطبي'
+  qurtubi:'الجامع لأحكام القرآن — محمد بن أحمد القرطبي',
+  zilal:'في ظلال القرآن — سيد قطب (ت ١٣٨٥هـ) · نص طبعة دار الشروق'
 };
 let ayaCur = null, ayaTab = store.getItem('ltaf') || 'muyassar';
 function ayaInfo(s, a) { return { s, a, ref: `سورة ${SURAS[s-1][1]} — الآية ${toAr(a)}`, key: s + ':' + a }; }
@@ -1719,6 +1723,18 @@ function openAyaSheet(s, a) {
   loadAyaTaf();
 }
 function closeAyaSheet() { $('#ayaSheet').classList.remove('open'); }
+function tafMap(id) {
+  const D = LIB['_taf_' + id];
+  if (!D) return null;
+  if (D.T) return D.T;
+  if (D.P && D.M) {
+    const T = {};
+    for (const k in D.M) T[k] = D.P[D.M[k]];
+    D.T = T;
+    return T;
+  }
+  return null;
+}
 async function loadAyaTaf() {
   if (!ayaCur) return;
   const tab = ayaTab, key = ayaCur.key, body = $('#ayaTaf'), src = $('#ayaSrc');
@@ -1736,15 +1752,24 @@ async function loadAyaTaf() {
   // انتظار آمن: البيانات الضخمة قد تتأخر لحظة بعد تحميل الملف
   let D = null;
   for (let i = 0; i < 30; i++) {
-    D = (tab === 'tabari' || tab === 'qurtubi') ? LIB['_taf_' + tab] : (LIB.TAF || {})[tab];
+    D = (tab === 'tabari' || tab === 'qurtubi' || tab === 'zilal') ? LIB['_taf_' + tab] : (LIB.TAF || {})[tab];
     if (D && (typeof D !== 'object' || Object.keys(D).length)) break;
     await new Promise(r => setTimeout(r, 100));
   }
-  let text = '';
-  if (tab === 'tabari' || tab === 'qurtubi') {
-    const T = (D && D.T) || (LIB.TAF || {})[tab] || {};
+  let text = '', cap = '';
+  if (tab === 'tabari' || tab === 'qurtubi' || tab === 'zilal') {
+    const T = tafMap(tab) || (LIB.TAF || {})[tab] || {};
     if (D && D.T) { try { LIB.TAF[tab] = D.T; } catch (e) {} }
     text = T[key] || '';
+    if (tab === 'zilal' && D) {
+      const rng = (D.R || {})[key];
+      if (rng) {
+        const rp = rng.split('-');
+        cap = 'المقطع التفسيري يشمل الآيات ' + toAr(+rp[0]) + '–' + toAr(+rp[1]) + ' — «في ظلال القرآن» يفسّر مقطعًا من الآيات معًا.';
+      }
+      const it = (D.I || {})[key];
+      if (it) text = '«مقدمة المقطع»\n' + it + '\n\n' + text;
+    }
   } else {
     text = D ? (D[key] || '') : '';
     if (text && typeof text !== 'string') text = text.text || '';
@@ -1755,6 +1780,13 @@ async function loadAyaTaf() {
     return;
   }
   body.textContent = text;
+  if (cap) {
+    const p = document.createElement('p');
+    p.className = 'srcNote';
+    p.style.marginTop = '10px';
+    p.textContent = cap;
+    body.appendChild(p);
+  }
 }
 function ayaShareText() {
   return `﴿${ayaDisplayText(ayaCur.s, ayaCur.a)}﴾\n— ${ayaCur.ref} (المصحف الشريف — حفص عن عاصم)`;
@@ -2086,6 +2118,46 @@ $('#fontMinus').setAttribute('aria-label', 'تصغير الخط');
   };
 })();
 </script>
-<script src="phase2.js"></script>
+<script src="phase2.js">
+/* أسهم تصفّح الآيات في لوح التفسير — موصولة هنا في النص الأساسي كي تعمل دائمًا */
+(function ayaNavMain() {
+  const prev = document.getElementById('ayaPrev'), next = document.getElementById('ayaNext');
+  if (!prev || prev.dataset.wired) return;
+  prev.dataset.wired = '1';
+  function syncAyaNav() {
+    try {
+      if (typeof ayaCur === 'undefined' || !ayaCur) return;
+      prev.disabled = (ayaCur.s === 1 && ayaCur.a === 1);
+      next.disabled = (ayaCur.s === 114 && ayaCur.a === SURAS[113][2]);
+    } catch (e) {}
+  }
+  function moveAya(dir) {
+    try {
+      if (typeof ayaCur === 'undefined' || !ayaCur) return;
+      let s = ayaCur.s, a = ayaCur.a;
+      if (dir < 0) {
+        if (a > 1) a--;
+        else if (s > 1) { s--; a = SURAS[s - 1][2]; }
+        else return;
+      } else {
+        if (a < SURAS[s - 1][2]) a++;
+        else if (s < 114) { s++; a = 1; }
+        else return;
+      }
+      openAyaSheet(s, a);
+      setTimeout(syncAyaNav, 160);
+    } catch (e) {}
+  }
+  prev.onclick = () => moveAya(-1);
+  next.onclick = () => moveAya(1);
+  syncAyaNav();
+  const _oas = window.openAyaSheet;
+  if (typeof _oas === 'function' && !_oas._p2wrapped) {
+    const wrap = function (s, a) { const r = _oas(s, a); setTimeout(syncAyaNav, 160); return r; };
+    wrap._p2wrapped = true;
+    window.openAyaSheet = wrap;
+  }
+})();
+</script>
 </body>
 </html>
