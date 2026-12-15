@@ -288,7 +288,7 @@ body.ap-on #installBtn{bottom:calc(136px + env(safe-area-inset-bottom))}
 @media (orientation:landscape) and (pointer:coarse){#rotateLock{display:flex}}
 /* تضليل الآية كاملة بلون بارد يبرز الكتابة */
 .ayahGlow{background:linear-gradient(180deg,color-mix(in srgb,#5fb8bf 38%,transparent),color-mix(in srgb,#5fb8bf 29%,transparent));border-radius:.45em;box-shadow:0 0 0 .09em color-mix(in srgb,#5fb8bf 32%,transparent);padding:.52em .22em;margin:.44em -.1em;transition:background .25s}
-.line.lineGlow{background:linear-gradient(180deg,color-mix(in srgb,#5fb8bf 38%,transparent),color-mix(in srgb,#5fb8bf 29%,transparent));border-radius:.45em;box-shadow:0 0 0 .09em color-mix(in srgb,#5fb8bf 32%,transparent);padding:.28em .3em;margin:.12em -.15em}
+.row.rowGlow{background:linear-gradient(180deg,color-mix(in srgb,#5fb8bf 38%,transparent),color-mix(in srgb,#5fb8bf 29%,transparent));border-radius:.45em;box-shadow:0 0 0 .09em color-mix(in srgb,#5fb8bf 32%,transparent)}
 .row.basmala.now{background:linear-gradient(180deg,color-mix(in srgb,#5fb8bf 36%,transparent),color-mix(in srgb,#5fb8bf 27%,transparent));border-radius:.5em}
 html.night .ayahGlow{background:linear-gradient(180deg,color-mix(in srgb,#3fa7b0 42%,transparent),color-mix(in srgb,#3fa7b0 32%,transparent))}
 /* القائمة: بطاقات أقسام أنيقة */
@@ -787,7 +787,7 @@ function applyNow() {
     while (g.firstChild) p.insertBefore(g.firstChild, g);
     p.removeChild(g);
   });
-  pageEl.querySelectorAll('.lineGlow').forEach(l => l.classList.remove('lineGlow'));
+  pageEl.querySelectorAll('.rowGlow').forEach(l => l.classList.remove('rowGlow'));
   pageEl.querySelectorAll('.row.basmala.now').forEach(w => w.classList.remove('now'));
   if (!nowMark) return;
   if (nowMark.bsm) {
@@ -801,10 +801,10 @@ function applyNow() {
   pageEl.querySelectorAll('.line').forEach(line => {
     const ws = [...line.querySelectorAll(sel)];
     if (!ws.length) return;
-    /* سطر مملوء بالآية كاملة: تضليل السطر كله ليتصل مع باقي الأسطر */
+    /* سطر مملوء بالآية كاملة: تضليل السطر كله (بصفه) ليتصل مع باقي الأسطر */
     const allW = line.querySelectorAll('.w');
     if (ws.length === allW.length) {
-      line.classList.add('lineGlow');
+      (line.closest('.row') || line).classList.add('rowGlow');
       if (!first) first = line;
       return;
     }
