@@ -361,6 +361,8 @@ select,input[type=text],input[type=search]{font-family:inherit;font-size:13px;pa
       <option value="muyassar">الميسّر</option>
       <option value="saadi">السعدي</option>
       <option value="ibnkathir">ابن كثير</option>
+      <option value="tabari">الطبري</option>
+      <option value="qurtubi">القرطبي</option>
     </select>
     <button class="btn" id="tafClose">✕ إغلاق</button>
   </div>
@@ -844,7 +846,9 @@ $('#pbar').onclick = e => {
 const TAFS = {
   muyassar:{n:'الميسّر', a:'المجمع — تفسير ميسّر'},
   saadi:{n:'السعدي', a:'تيسير الكريم الرحمن — عبد الرحمن بن ناصر السعدي'},
-  ibnkathir:{n:'ابن كثير', a:'تفسير القرآن العظيم — إسماعيل بن عمر ابن كثير'}
+  ibnkathir:{n:'ابن كثير', a:'تفسير القرآن العظيم — إسماعيل بن عمر ابن كثير'},
+  tabari:{n:'الطبري', a:'جامع البيان عن تأويل آي القرآن — الإمام محمد بن جرير الطبري', lazy:1},
+  qurtubi:{n:'القرطبي', a:'الجامع لأحكام القرآن — الإمام محمد بن أحمد القرطبي', lazy:1}
 };
 let curTaf = store.getItem('ltaf') || 'muyassar';
 
@@ -875,7 +879,7 @@ async function need(part) {
   const o = await inflate(LIBZ[part]);
   if (part === 'hadith') { LIB.HD = o.HD; LIB.ARB = o.ARB; }
   if (part === 'riyad') { LIB.RY = o; }
-  if (COLLS.includes(part)) { LIB['_' + part] = o; return; }
+  if (COLLS.includes(part) || part.indexOf('taf_') === 0) { LIB['_' + part] = o; return; }
   if (part === 'seerah') { LIB.SEER = o.SEER; LIB.MH = o.MH; LIB.MHX = o.MHX; }
   LIB['_' + part] = 1;
 }
@@ -894,6 +898,11 @@ async function openTafsir() {
   $('#tafBody').innerHTML = '<div class="srcnote" style="text-align:center;padding:24px">جارٍ تحضير التفسير…</div>';
   try { await need('tafdata'); } catch (e) {
     $('#tafBody').innerHTML = '<div class="srcnote" style="text-align:center;padding:24px">تعذّر تحميل ملف التفسير. تأكد من رفع مجلد lib مع الملفات.</div>'; return;
+  }
+  if (!LIB.TAF[curTaf] && TAFS[curTaf] && TAFS[curTaf].lazy) {
+    $('#tafBody').innerHTML = '<div class="srcnote" style="text-align:center;padding:24px">جارٍ تحميل تفسير ' + TAFS[curTaf].n + '…</div>';
+    try { await need('taf_' + curTaf); LIB.TAF[curTaf] = LIB['_taf_' + curTaf].T; }
+    catch (e) { $('#tafBody').innerHTML = '<div class="srcnote" style="text-align:center;padding:24px">تعذّر تحميل بيانات التفسير. حاول لاحقًا.</div>'; return; }
   }
   const D = LIB.TAF[curTaf] || {};
   $('#tafBody').innerHTML = ayahs.map(([s2, a2, k]) => {

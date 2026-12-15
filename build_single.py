@@ -5,7 +5,7 @@ HTML = 'index.html'
 s = open(HTML, encoding='utf-8').read()
 if '/*__LIBINLINE__*/' in s or 'LIBINLINE-START' in s:
     print('مُدمج مسبقًا'); raise SystemExit
-libs = sorted(glob.glob('lib/*.js'))
+libs = [f for f in sorted(glob.glob('lib/*.js')) if not os.path.basename(f).startswith('taf_') or f == 'lib/tafdata.js']
 scripts = []
 for f in libs:
     code = open(f, encoding='utf-8').read()
