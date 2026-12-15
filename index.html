@@ -305,7 +305,7 @@ select,input[type=text],input[type=search]{font-family:inherit;font-size:13px;pa
       <div class="rowline">
         <button class="btn gold" id="openLibrary" style="flex:1">📚 فتح المكتبة (تفاسير وأحاديث)</button>
       </div>
-      <div style="font-size:10.5px;color:var(--ink-2);line-height:1.7">الميسّر · السعدي · ابن كثير — تفسير الآية أسفل الصفحة بزر «تفسير». وفي المكتبة: البخاري ومسلم والأربعون النووية ورياض الصالحين ومنهاج المسلم والسيرة النبوية.</div>
+      <div style="font-size:10.5px;color:var(--ink-2);line-height:1.7">الميسّر · السعدي · ابن كثير — تفسير الآية أسفل الصفحة بزر «تفسير». وفي المكتبة: الكتب الستة كاملة، والموطأ، والأربعون النووية، ورياض الصالحين، والشمائل المحمدية، وحصن المسلم، ومنهاج المسلم، والسيرة النبوية.</div>
     </div>
     <div class="sec">
       <h5>العرض</h5>
@@ -875,6 +875,7 @@ async function need(part) {
   const o = await inflate(LIBZ[part]);
   if (part === 'hadith') { LIB.HD = o.HD; LIB.ARB = o.ARB; }
   if (part === 'riyad') { LIB.RY = o; }
+  if (COLLS.includes(part)) { LIB['_' + part] = o; return; }
   if (part === 'seerah') { LIB.SEER = o.SEER; LIB.MH = o.MH; LIB.MHX = o.MHX; }
   LIB['_' + part] = 1;
 }
@@ -912,11 +913,20 @@ const BOOKS = [
   { id:'tafsir',   ic:'📖', t:'التفاسير', s:'الميسّر · السعدي · ابن كثير — تُعرض مع كل آية' },
   { id:'bukhari',  ic:'🕌', t:'صحيح البخاري', s:'7277 حديثًا في 97 كتابًا' },
   { id:'muslim',   ic:'🕌', t:'صحيح مسلم', s:'7459 حديثًا في 57 كتابًا' },
+  { id:'abudawud', ic:'🕌', t:'سنن أبي داود', s:'5274 حديثًا في 43 كتابًا' },
+  { id:'nasai',    ic:'🕌', t:'سنن النسائي', s:'5754 حديثًا في 52 كتابًا' },
+  { id:'tirmidhi', ic:'🕌', t:'سنن الترمذي', s:'3954 حديثًا في 49 كتابًا' },
+  { id:'ibnmajah', ic:'🕌', t:'سنن ابن ماجه', s:'4339 حديثًا في 38 كتابًا' },
+  { id:'malik',    ic:'📜', t:'موطأ الإمام مالك', s:'1846 حديثًا في 61 موطأة' },
   { id:'arbain',   ic:'🌟', t:'الأربعون النووية', s:'42 حديثًا — المتون كاملة مع المصدر' },
   { id:'riyad',    ic:'🌿', t:'رياض الصالحين', s:'1896 حديثًا في 366 بابًا — الإمام النووي' },
+  { id:'shamail',  ic:'🕌', t:'الشمائل المحمدية', s:'402 حديثًا في 57 بابًا — صفات النبي ﷺ' },
+  { id:'hisn',     ic:'🤲', t:'حصن المسلم', s:'268 دعاءًا في 132 بابًا — الأذكار اليومية' },
   { id:'manhaj',   ic:'🧭', t:'منهاج المسلم', s:'أبو بكر الجزائري — العقيدة والآداب والأخلاق والعبادات والمعاملات' },
   { id:'seerah',   ic:'🌙', t:'السيرة النبوية', s:'353 موضعًا في السيرة والشمائل والأخلاق مع الشرح' },
 ];
+
+const COLLS = ['abudawud','nasai','tirmidhi','ibnmajah','malik','shamail','hisn'];
 
 function libHome() {
   $('#libTitle').textContent = 'المكتبة';
@@ -933,6 +943,7 @@ async function openBook(id) {
   if (id === 'bukhari' || id === 'muslim') { busy('جارٍ تحميل الصحيحين…'); try { await need('hadith'); } catch(e){ return busy('تعذّر تحميل البيانات.'); } return libHadithBook(id); }
   if (id === 'arbain') { busy('جارٍ التحميل…'); try { await need('hadith'); } catch(e){ return busy('تعذّر تحميل البيانات.'); } return libArbain(); }
   if (id === 'riyad') { busy('جارٍ التحميل…'); try { await need('riyad'); } catch(e){ return busy('تعذّر تحميل البيانات.'); } return libRiyad(); }
+  if (COLLS.includes(id)) { busy('جارٍ التحميل…'); try { await need(id); } catch(e){ return busy('تعذّر تحميل البيانات.'); } return libColl(id); }
   if (id === 'manhaj' || id === 'seerah') { busy('جارٍ التحميل…'); try { await need('seerah'); } catch(e){ return busy('تعذّر تحميل البيانات.'); } return id === 'manhaj' ? libManhaj() : libSeerah(); }
 }
 
@@ -1057,6 +1068,37 @@ function libRyList(ci, bi) {
       ${h.s ? `<div class="h-sec"><h5>التخريج</h5><p style="font-size:11.5px;color:var(--ink-2)">${h.s}</p></div>` : ''}
       ${h.g ? `<div class="srcnote" style="margin-top:10px">الدرجة: ${h.g}</div>` : ''}
       <div class="srcnote" style="margin-top:6px">رياض الصالحين للإمام النووي — الحديث ${h.n} · ${title}</div></div>`;
+    $('#libBody').scrollTop = 0;
+  });
+  $('#libBody').scrollTop = 0;
+}
+
+/* ---------- المجموعات: الكتب الستة والشمائل وحصن المسلم ---------- */
+function libColl(id) {
+  const d = LIB['_' + id];
+  const unit = d.u || 'حديثًا';
+  const grp = id === 'hisn' ? 'بابًا' : 'كتابًا';
+  $('#libTitle').textContent = d.t;
+  $('#libBody').innerHTML = `<div class="srcnote">${d.t} — ${d.a} · ${d.H.length} ${unit} في ${d.B.length} ${grp}.</div>` +
+    d.B.map((b, bi) => `<div class="bookrow" data-bi="${bi}"><div class="bi">${bi+1}</div><div><div class="bt">${b[0]}</div><div class="bs">${b[1]} ${unit}</div></div></div>`).join('');
+  $('#libBody').querySelectorAll('.bookrow').forEach(el => el.onclick = () => libCollList(id, +el.dataset.bi));
+  $('#libBody').scrollTop = 0;
+}
+function libCollList(id, bi) {
+  const d = LIB['_' + id];
+  const unit = d.u || 'حديثًا';
+  const list = d.H.filter(h => h.c === bi);
+  $('#libTitle').textContent = d.B[bi][0] + ' — ' + list.length + ' ' + unit;
+  $('#libBody').innerHTML = `<div class="bookrow" id="clUp"><div class="bi">↩</div><div><div class="bt">${d.t}</div><div class="bs">العودة للفهرس</div></div></div>` +
+    list.map((h, j) => `<div class="hd" data-j="${j}"><div class="num">${h.n}</div><div><div class="tt">${h.t}</div><div class="ss">${d.t} ${h.n}</div></div></div>`).join('');
+  $('#clUp').onclick = () => libColl(id);
+  $('#libBody').querySelectorAll('.hd').forEach(el => el.onclick = () => {
+    const h = list[+el.dataset.j];
+    $('#libTitle').textContent = (id === 'hisn' ? 'دعاء رقم ' : 'الحديث ') + h.n;
+    $('#libBody').innerHTML = `<div class="hd-full"><div class="h-txt">${h.x}</div>
+      ${h.s ? `<div class="h-sec"><h5>المصدر</h5><p style="font-size:11.5px;color:var(--ink-2)">${h.s}</p></div>` : ''}
+      ${h.g ? `<div class="srcnote" style="margin-top:10px">الدرجة: ${h.g}</div>` : ''}
+      <div class="srcnote" style="margin-top:6px">${d.t} — ${d.a}</div></div>`;
     $('#libBody').scrollTop = 0;
   });
   $('#libBody').scrollTop = 0;
