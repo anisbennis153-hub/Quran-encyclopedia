@@ -879,7 +879,7 @@ async function need(part) {
   const o = await inflate(LIBZ[part]);
   if (part === 'hadith') { LIB.HD = o.HD; LIB.ARB = o.ARB; }
   if (part === 'riyad') { LIB.RY = o; }
-  if (COLLS.includes(part) || part.indexOf('taf_') === 0) { LIB['_' + part] = o; return; }
+  if (COLLS.includes(part) || TEXTS.includes(part) || part.indexOf('taf_') === 0) { LIB['_' + part] = o; return; }
   if (part === 'seerah') { LIB.SEER = o.SEER; LIB.MH = o.MH; LIB.MHX = o.MHX; }
   LIB['_' + part] = 1;
 }
@@ -931,11 +931,14 @@ const BOOKS = [
   { id:'riyad',    ic:'🌿', t:'رياض الصالحين', s:'1896 حديثًا في 366 بابًا — الإمام النووي' },
   { id:'shamail',  ic:'🕌', t:'الشمائل المحمدية', s:'402 حديثًا في 57 بابًا — صفات النبي ﷺ' },
   { id:'hisn',     ic:'🤲', t:'حصن المسلم', s:'268 دعاءًا في 132 بابًا — الأذكار اليومية' },
+  { id:'daw',      ic:'💊', t:'الداء والدواء', s:'ابن قيم الجوزية — داء القلوب وأدويةها' },
+  { id:'tahawiyya',ic:'📜', t:'العقيدة الطحاوية', s:'الإمام الطحاوي — أهم نص في العقيدة' },
   { id:'manhaj',   ic:'🧭', t:'منهاج المسلم', s:'أبو بكر الجزائري — العقيدة والآداب والأخلاق والعبادات والمعاملات' },
   { id:'seerah',   ic:'🌙', t:'السيرة النبوية', s:'353 موضعًا في السيرة والشمائل والأخلاق مع الشرح' },
 ];
 
 const COLLS = ['abudawud','nasai','tirmidhi','ibnmajah','malik','shamail','hisn'];
+const TEXTS = ['daw','tahawiyya'];
 
 function libHome() {
   $('#libTitle').textContent = 'المكتبة';
@@ -953,6 +956,7 @@ async function openBook(id) {
   if (id === 'arbain') { busy('جارٍ التحميل…'); try { await need('hadith'); } catch(e){ return busy('تعذّر تحميل البيانات.'); } return libArbain(); }
   if (id === 'riyad') { busy('جارٍ التحميل…'); try { await need('riyad'); } catch(e){ return busy('تعذّر تحميل البيانات.'); } return libRiyad(); }
   if (COLLS.includes(id)) { busy('جارٍ التحميل…'); try { await need(id); } catch(e){ return busy('تعذّر تحميل البيانات.'); } return libColl(id); }
+  if (TEXTS.includes(id)) { busy('جارٍ التحميل…'); try { await need(id); } catch(e){ return busy('تعذّر تحميل البيانات.'); } return libTextBook(id); }
   if (id === 'manhaj' || id === 'seerah') { busy('جارٍ التحميل…'); try { await need('seerah'); } catch(e){ return busy('تعذّر تحميل البيانات.'); } return id === 'manhaj' ? libManhaj() : libSeerah(); }
 }
 
@@ -1110,6 +1114,32 @@ function libCollList(id, bi) {
       <div class="srcnote" style="margin-top:6px">${d.t} — ${d.a}</div></div>`;
     $('#libBody').scrollTop = 0;
   });
+  $('#libBody').scrollTop = 0;
+}
+
+/* ---------- الكتب النصية: الداء والدواء، العقيدة الطحاوية ---------- */
+function libTextBook(id) {
+  const d = LIB['_' + id];
+  d._p = 1;
+  $('#libTitle').textContent = d.t + (d.a ? ' — ' + d.a : '');
+  libTextPage(id);
+}
+function libTextPage(id) {
+  const d = LIB['_' + id];
+  const total = d.P.length;
+  const from = d._p, to = Math.min(total, d._p + 2);
+  let txt = '';
+  for (let p = from; p <= to; p++) if (d.P[p-1]) txt += d.P[p-1] + '\n\n';
+  const pct = Math.round(to / total * 100);
+  $('#libBody').innerHTML = `<div class="srcnote">${d.t} — نصّ الكتاب كاملًا (${total} صفحة). <b>${pct}%</b></div>
+    <div class="ta-card"><div class="ta-txt" style="white-space:pre-wrap;line-height:1.95">${txt}</div></div>
+    <div style="display:flex;gap:8px;margin:14px 0 30px">
+      ${d._p > 1 ? '<button class="btn" id="tbPrev" style="flex:1">◀ السابق</button>' : ''}
+      ${to < total ? '<button class="btn gold" id="tbNext" style="flex:1">التالي ▶</button>' : '<div class="srcnote" style="flex:1;text-align:center">تمّ الكتاب</div>'}
+    </div>`;
+  const nb = $('#tbNext'), pb = $('#tbPrev');
+  if (nb) nb.onclick = () => { d._p = to + 1; libTextPage(id); };
+  if (pb) pb.onclick = () => { d._p = Math.max(1, d._p - 3); libTextPage(id); };
   $('#libBody').scrollTop = 0;
 }
 
