@@ -1,6 +1,6 @@
 /* عامل الخدمة: يجعل المصحف يعمل دون إنترنت بعد أول زيارة */
-const CACHE = 'mushaf-v4';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',
+const CACHE = 'mushaf-v5';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './phase2.js', './icon-192.png', './icon-512.png',
               './lib/tafdata.js', './lib/hadith.js', './lib/seerah.js'];
 
 self.addEventListener('install', e => {
