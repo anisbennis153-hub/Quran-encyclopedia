@@ -5,7 +5,7 @@ HTML = 'index.html'
 s = open(HTML, encoding='utf-8').read()
 if '/*__LIBINLINE__*/' in s or 'LIBINLINE-START' in s:
     print('مُدمج مسبقًا'); raise SystemExit
-libs = ['lib/tafdata.js', 'lib/hadith.js', 'lib/seerah.js']
+libs = ['lib/tafdata.js', 'lib/hadith.js', 'lib/seerah.js', 'lib/riyad.js']
 scripts = []
 for f in libs:
     code = open(f, encoding='utf-8').read()
