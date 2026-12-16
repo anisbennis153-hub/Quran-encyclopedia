@@ -46,9 +46,6 @@ body.ui-hidden #bar{transform:translateY(-105%);opacity:0}
   display:grid;place-items:center;cursor:pointer;font-size:15px;font-family:inherit;transition:.16s}
 .tb:hover{background:color-mix(in srgb,var(--gold) 14%,transparent);border-color:var(--line)}
 .tb.on{background:color-mix(in srgb,var(--gold) 22%,transparent)}
-.brand{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;white-space:nowrap}
-.brand i{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 18%,transparent)}
-html.night .brand i{background:var(--gold)}
 .spacer{flex:1}
 .nav{display:flex;align-items:center;gap:1px;background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:11px;padding:2px}
 .nav button{border:none;background:transparent;color:var(--ink);width:26px;height:27px;border-radius:8px;cursor:pointer;font-size:16px;line-height:1;font-family:inherit}
@@ -249,7 +246,6 @@ html.night #installTip h4{color:var(--gold)}
   #page{overflow-y:auto;justify-content:safe center}
   #mushaf{border-radius:10px;padding-inline:9px;padding-block:5px}
   #stage{padding:4px}
-  .brand{font-size:11.5px}
   .tb{width:30px;height:30px;font-size:14px}
   #bar{gap:2px;padding:0 6px}
   #suraGrid{grid-template-columns:1fr 1fr;padding:10px;gap:7px}
@@ -405,6 +401,18 @@ select.vrSura{width:100%;padding:11px 13px;border-radius:12px;border:1px solid v
 .vpRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .vpSeek{width:100%;accent-color:var(--gold)}
 
+/* ===== الوضع الأفقي (هاتف): الصفحة بعرض الشاشة والأسطر كما هي، سحب عمودي، بلا أشرطة ===== */
+@media (orientation: landscape) and (max-height: 560px) {
+  #bar, #player, #aplayer { display: none !important; }
+  #stage { inset: 0 !important; padding: 5px 6px; display: block !important; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+  body.playing #stage, body.ap-on #stage { padding-bottom: 5px; }
+  #mushaf { height: auto !important; min-height: 100%; width: 100% !important; max-width: none !important; overflow: visible !important; border-radius: 8px; }
+  #page { overflow: visible !important; justify-content: flex-start !important; }
+  #pnum, #tafsirFab { display: none !important; }
+  body.playing #playChip { display: block; position: fixed; top: 6px; inset-inline: 10px; z-index: 80; background: rgba(20,17,11,.88); color: #f6efdd; border: 1px solid rgba(200,164,74,.45); border-radius: 12px; padding: 8px 12px; font-size: 12.5px; line-height: 1.9; max-height: 22vh; overflow: auto; backdrop-filter: blur(6px); }
+}
+#playChip { display: none; cursor: pointer; }
+
 @media print{#bar,#player,#search,.panel,#scrim,#cover,#index,#pnum{display:none!important}
   body{background:#fff}#stage{inset:0;padding:0}#mushaf{box-shadow:none;border:none}}
 
@@ -417,10 +425,7 @@ select.vrSura{width:100%;padding:11px 13px;border-radius:12px;border:1px solid v
 <div id="bar">
   <button class="tb" id="menuBtn" title="القائمة والإعدادات" aria-label="القائمة والإعدادات">☰</button>
   <button class="tb" id="homeBtn" title="الرئيسية" aria-label="الصفحة الرئيسية">⌂</button>
-  <div class="brand"><i></i><span>المصحف</span></div>
   <div class="spacer"></div>
-  <button class="tb" id="fontMinus" title="تصغير الخط">A−</button>
-  <button class="tb" id="fontPlus" title="تكبير الخط">A+</button>
   <button class="tb" id="searchBtn" title="بحث في الآيات">⌕</button>
   <button class="tb" id="indexBtn2" title="فهرس السور">☷</button>
   <button class="tb" id="nightBtn" title="وضع ليلي">☾</button>
@@ -434,6 +439,8 @@ select.vrSura{width:100%;padding:11px 13px;border-radius:12px;border:1px solid v
 </div>
 
 <div id="stage"><div id="mushaf"><div id="page"></div><div id="pnum">1</div><button id="tafsirFab" title="تفسير هذه الصفحة">تفسير</button></div></div>
+
+<div id="playChip" hidden aria-live="polite"></div>
 
 <div id="scrim"></div>
 
@@ -903,8 +910,9 @@ function layout() {
   const sheetH = $('#mushaf').clientHeight - 30;
   /* على الشاشات الضيقة: يُسمح للورقة بالامتداد رأسيًا بدل تصغير الخط إلى ما لا يُقرأ */
   const narrow = document.documentElement.clientWidth <= 760;
+  const landWide = !!(window.matchMedia && window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches);
   const factor = narrow ? 4.2 : 1;
-  px = Math.min(px, sheetH * factor / (nRows * 1.62), narrow ? 88 : 76);
+  px = landWide ? Math.min(px, 120) : Math.min(px, sheetH * factor / (nRows * 1.62), narrow ? 88 : 76);
   measureAt(+px.toFixed(2));
 
   /* تحقق أفقي */
@@ -1137,13 +1145,32 @@ function markNow(s, a) {
   applyNow();
   $('#pTitle').textContent = `سورة ${SURAS[s-1][1]} — الآية ${toAr(a)}`;
   $('#pSub').textContent = `${qari.n} · ${qari.g} · الجزء ${toAr(juzOf(s,a))}`;
+  playChipUpd();
 }
 function markBasmala(su) {
   nowMark = { bsm: su };
   applyNow();
   $('#pTitle').textContent = `بسم الله الرحمن الرحيم — سورة ${SURAS[su-1][1]}`;
   $('#pSub').textContent = `${qari.n} · بداية السورة`;
+  playChipUpd();
 }
+/* شريحة الآية الجارية (تظهر في الوضع الأفقي أثناء التشغيل) */
+function playChipUpd() {
+  const el = $('#playChip'); if (!el) return;
+  const on = document.body.classList.contains('playing') && !!nowMark;
+  el.hidden = !on;
+  if (!on) return;
+  let n = '';
+  if (nowMark.bsm) {
+    try { n = SURAS[nowMark.bsm - 1][1]; } catch (e) {}
+    el.textContent = '▶ بسم الله — سورة ' + n;
+  } else {
+    try { n = SURAS[nowMark.s - 1][1]; } catch (e) {}
+    const t = AYATEXT[nowMark.s + ':' + nowMark.a] || '';
+    el.textContent = '▶ سورة ' + n + ' — آية ' + nowMark.a + (t ? ' · ' + t : '');
+  }
+}
+$('#playChip').addEventListener('click', () => { applyNow(); });
 function highlightAyah(s, a) {
   clearHl();
   if (pageOf(s, a) !== state.page) return;
@@ -1236,10 +1263,8 @@ function applyTheme() {
 }
 $('#nightBtn').onclick = () => { state.night = !state.night; store.setItem('ln', state.night ? '1' : '0'); applyTheme(); };
 $('#nightBtn2').onclick = () => $('#nightBtn').click();
-$('#fontPlus').onclick = () => { state.zoom = Math.min(6, state.zoom + 1); store.setItem('lz', state.zoom); layout(); };
-$('#fontMinus').onclick = () => { state.zoom = Math.max(-4, state.zoom - 1); store.setItem('lz', state.zoom); layout(); };
-$('#zPlus').onclick = () => $('#fontPlus').click();
-$('#zMinus').onclick = () => $('#fontMinus').click();
+$('#zPlus').onclick = () => { state.zoom = Math.min(6, state.zoom + 1); store.setItem('lz', state.zoom); layout(); };
+$('#zMinus').onclick = () => { state.zoom = Math.max(-4, state.zoom - 1); store.setItem('lz', state.zoom); layout(); };
 $('#bmBtn').onclick = () => { store.setItem('lbm', state.page); $('#bmBtn').textContent = 'تم ✓'; setTimeout(() => $('#bmBtn').textContent = 'حفظ علامة', 1300); };
 $('#bmGo').onclick = () => { const p = +store.getItem('lbm'); if (p) go(p); };
 
@@ -1317,7 +1342,7 @@ $('#pPlay').onclick = () => { if (audio.paused) doPlay(); else audio.pause(); };
 $('#pNext').onclick = () => nextAyah();
 $('#pPrev').onclick = () => prevAyah();
 $('#pTafsir').onclick = () => { if (rec && rec.s) openAyaSheet(rec.s, rec.a); };
-$('#pClose').onclick = () => { audio.pause(); audio.src = ''; ayaQueue = []; player.classList.remove('on'); document.body.classList.remove('playing'); clearHl(); nowMark = null; applyNow(); msClear(); };
+$('#pClose').onclick = () => { audio.pause(); audio.src = ''; ayaQueue = []; player.classList.remove('on'); document.body.classList.remove('playing'); clearHl(); nowMark = null; applyNow(); msClear(); playChipUpd(); };
 /* ===== عدد مرات التكرار ===== */
 function setRepeat(n) {
   repeatCount = Math.min(4, Math.max(1, n));
@@ -1668,7 +1693,7 @@ function apPlay(sub) {
     audio.pause();
     ayaQueue = [];
     player.classList.remove('on');
-    document.body.classList.remove('playing'); clearHl(); nowMark = null; applyNow(); msClear();
+    document.body.classList.remove('playing'); clearHl(); nowMark = null; applyNow(); msClear(); playChipUpd();
   }
   aAudio.src = apUrl(it.u);
   $('#apTitle').textContent = it.t;
@@ -2557,8 +2582,6 @@ $('#menuBtn').setAttribute('aria-label', 'القائمة والإعدادات');
 $('#searchBtn').setAttribute('aria-label', 'بحث');
 $('#indexBtn2').setAttribute('aria-label', 'فهرس السور');
 $('#nightBtn').setAttribute('aria-label', 'الوضع الليلي');
-$('#fontPlus').setAttribute('aria-label', 'تكبير الخط');
-$('#fontMinus').setAttribute('aria-label', 'تصغير الخط');
 
 /* ==================== الإقلاع ==================== */
 (function init() {
