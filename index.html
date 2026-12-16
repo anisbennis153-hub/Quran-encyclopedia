@@ -169,7 +169,6 @@ select,input[type=text],input[type=search]{font-family:inherit;font-size:13px;pa
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   box-shadow:0 16px 44px rgba(10,30,25,.36);
   transition:transform .35s ease,opacity .35s ease}
-#player.pHide{transform:translateY(135%);opacity:0;pointer-events:none}
 #player.on{display:flex}
 #player .ptxt{flex:1;min-width:0}
 #player .ptxt b{display:block;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -368,6 +367,22 @@ html.night #ayaSheet .sheetHead b{color:var(--gold-2)}
 #player.err .ptxt b,#aplayer.err .ptxt b{color:#ffb4a8}
 body.ap-on #ayaSheet{bottom:0}
 
+/* تلاوتي بصوتي — التسجيل المحلي على الجهاز */
+#voiceRec .panel-body{padding:14px 16px;overflow:auto}
+.vrNote{font-size:11.5px;line-height:1.9;color:var(--ink-2);background:rgba(11,93,72,.07);border:1px solid rgba(11,93,72,.18);border-radius:12px;padding:8px 11px;margin:0 0 10px}
+.vrNote b{color:var(--emerald)}
+.vrRef{font-size:12px;font-weight:700;color:var(--emerald);margin-bottom:6px}
+.vrAyat{font-size:15.5px;line-height:2.1;color:var(--ink);border-inline-start:3px solid var(--gold);padding-inline-start:10px;margin:0 0 12px;max-height:130px;overflow:auto}
+.vrTime{font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink-2);min-width:44px;text-align:center}
+#vrRec.on{background:#a3382b;border-color:#a3382b;color:#fff}
+.vrStatus{font-size:11px;color:var(--ink-2);margin-top:6px;min-height:16px}
+.vrItem{border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-bottom:8px;background:var(--paper-2)}
+.vrItem b{display:block;font-size:12px;margin-bottom:2px}
+.vrMeta{font-size:10.5px;color:var(--ink-2)}
+.vrActs{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.btn.sm{padding:5px 10px;font-size:11px}
+.btn.danger{color:#a3382b;border-color:rgba(163,56,43,.35)}
+
 @media print{#bar,#player,#search,.panel,#scrim,#cover,#index,#pnum{display:none!important}
   body{background:#fff}#stage{inset:0;padding:0}#mushaf{box-shadow:none;border:none}}
 
@@ -387,6 +402,8 @@ body.ap-on #ayaSheet{bottom:0}
   <button class="tb" id="searchBtn" title="بحث في الآيات">⌕</button>
   <button class="tb" id="indexBtn2" title="فهرس السور">☷</button>
   <button class="tb" id="nightBtn" title="وضع ليلي">☾</button>
+  <button class="tb" id="micBtn" title="سجّل تلاوتك بصوتك" aria-label="تسجيل تلاوتي">🎙</button>
+  <button class="tb" id="uiHideBtn" title="إخفاء شريط الأدوات (وضع القراءة)" aria-label="إخفاء شريط الأدوات">⌃</button>
   <div class="nav">
     <button id="next" title="الصفحة التالية">‹</button>
     <button id="pagePill" title="انتقال إلى صفحة"><b id="pnumBar">1</b><span>/604</span></button>
@@ -397,6 +414,22 @@ body.ap-on #ayaSheet{bottom:0}
 <div id="stage"><div id="mushaf"><div id="page"></div><div id="pnum">1</div><button id="tafsirFab" title="تفسير هذه الصفحة">تفسير</button></div></div>
 
 <div id="scrim"></div>
+
+<aside class="panel" id="voiceRec" aria-label="تلاوتي بصوتي">
+  <div class="panel-head"><b>🎙 تلاوتي بصوتي</b><button class="x" id="vrClose">✕</button></div>
+  <div class="panel-body">
+    <p class="vrNote">تسجيلاتك محفوظة <b>على جهازك فقط</b> — تُخزَّن محليًا في متصفحك ولا تُرفع إلى أي خادم، ولا تؤثر على الموقع بأي شكل.</p>
+    <div class="vrRef" id="vrRef">المرجع: الصفحة الحالية</div>
+    <div class="vrAyat" id="vrAyat"></div>
+    <div class="rowline">
+      <button class="btn gold" id="vrRec">● ابدأ التسجيل</button>
+      <span class="vrTime" id="vrTime">0:00</span>
+    </div>
+    <div class="vrStatus" id="vrStatus"></div>
+    <h5 style="margin:14px 0 8px">📁 تسجيلاتي</h5>
+    <div id="vrList"></div>
+  </div>
+</aside>
 
 <aside class="panel" id="sheet">
   <div class="panel-head"><b>☰ القائمة والإعدادات</b><button class="x" id="sheetClose">✕</button></div>
@@ -521,7 +554,6 @@ body.ap-on #ayaSheet{bottom:0}
   <button class="pbtn" id="pRangeChip" title="إلغاء تكرار النطاق" style="display:none" aria-label="نطاق التكرار مفعّل">⇔</button>
   <button class="pbtn" id="pTafsir" title="تفسير الآية" aria-label="عرض تفسير الآية">📖</button>
   <div class="ptxt"><b id="pTitle">—</b><span id="pSub">—</span></div>
-  <button class="pbtn" id="pRate" title="السرعة" aria-label="سرعة التشغيل">1×</button>
   <div class="pbar" id="pbar"><i id="pbarI"></i></div>
 </div>
 
@@ -668,6 +700,7 @@ body.ap-on #ayaSheet{bottom:0}
 <div id="ayaQuick" class="ayaQuick" role="toolbar" aria-label="إجراءات الآية" hidden>
   <button class="btn gold" id="aqPlay">▶ تلاوة الآية</button>
   <button class="btn" id="aqTafsir">📖 التفسير</button>
+  <button class="btn" id="aqVrec">🎙 تلاوتي</button>
   <button class="btn" id="aqClose" aria-label="إغلاق الشريط">✕</button>
 </div>
 
@@ -1108,7 +1141,7 @@ document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.key === 'ArrowRight') go(state.page - 1);
   if (e.key === 'ArrowLeft') go(state.page + 1);
-  if (e.key === 'Escape') { toggleSearch(false); toggleIndex(false); openSheet(false); closeAyaSheet(); hideAyaQuick(); $('#library').classList.remove('open'); $('#audioLib').classList.remove('open'); }
+  if (e.key === 'Escape') { toggleSearch(false); toggleIndex(false); openSheet(false); closeAyaSheet(); hideAyaQuick(); $('#voiceRec').classList.remove('open'); $('#library').classList.remove('open'); $('#audioLib').classList.remove('open'); }
   if (e.key === ' ') { e.preventDefault(); $('#pPlay').click(); }
 });
 
@@ -1117,7 +1150,6 @@ var hideTimer = null;
 function showUI() {
   document.body.classList.remove('ui-hidden'); state.uiHidden = false;
   clearTimeout(hideTimer);
-  hideTimer = setTimeout(() => { if (!document.body.classList.contains('ui-hidden')) hideUI(); }, 7000);
 }
 function hideUI() {
   if ($('#sheet').classList.contains('open') || $('#search').classList.contains('open')) return;
@@ -1191,13 +1223,11 @@ function playAyah(s, a, opts = {}) {
   bsmActive = false;
   if (!opts.keepRep) repLeft = Math.max(0, repeatCount - 1);   // كم مرة نعيدها بعد التشغيل الحالي
   audio.src = audioURL(s, a);
-  audio.playbackRate = rec.rate;
   player.classList.add('on');
   document.body.classList.add('playing');
   if (pageOf(s, a) !== state.page) go(pageOf(s, a));   /* الانتقال أولًا كي لا يُمحى التضليل */
   markNow(s, a);
   audio.play().catch(() => {});
-  pWake();
 }
 
 /* نطق البسملة عند بداية السورة (بصوت القارئ المختار، وتُضَلَّل كآية) */
@@ -1205,24 +1235,13 @@ function playBasmala(nextS, nextA) {
   clearTimeout(chainTimer);
   bsmActive = true;
   audio.src = bsmURL();
-  audio.playbackRate = rec.rate;
   player.classList.add('on');
   document.body.classList.add('playing');
   if (pageOf(nextS, nextA) !== state.page) go(pageOf(nextS, nextA));
   markBasmala(nextS);
   audio.play().catch(() => { bsmActive = false; playAyah(nextS, nextA); });
 }
-function doPlay() { if (!audio.src) return; audio.play().catch(()=>{}); pWake(); }
-/* القارئ يختفي بعد 7 ثوانٍ ويعود بأي لمسة أو تمرير */
-let pHideT = null;
-function pWake() {
-  if (!player.classList.contains('on')) return;
-  player.classList.remove('pHide');
-  clearTimeout(pHideT);
-  pHideT = setTimeout(() => player.classList.add('pHide'), 7000);
-}
-document.addEventListener('pointerdown', pWake, true);
-document.addEventListener('scroll', pWake, true);
+function doPlay() { if (!audio.src) return; audio.play().catch(()=>{}); }
 audio.onplay = () => { rec.playing = true; $('#pPlay').textContent = '❚❚'; };
 audio.onpause = () => { rec.playing = false; $('#pPlay').textContent = '▶'; };
 audio.onended = () => {
@@ -1251,7 +1270,7 @@ $('#pPlay').onclick = () => { if (audio.paused) doPlay(); else audio.pause(); };
 $('#pNext').onclick = () => nextAyah();
 $('#pPrev').onclick = () => prevAyah();
 $('#pTafsir').onclick = () => { if (rec && rec.s) openAyaSheet(rec.s, rec.a); };
-$('#pClose').onclick = () => { audio.pause(); audio.src = ''; ayaQueue = []; player.classList.remove('on'); player.classList.remove('pHide'); clearTimeout(pHideT); document.body.classList.remove('playing'); clearHl(); nowMark = null; applyNow(); msClear(); };
+$('#pClose').onclick = () => { audio.pause(); audio.src = ''; ayaQueue = []; player.classList.remove('on'); document.body.classList.remove('playing'); clearHl(); nowMark = null; applyNow(); msClear(); };
 /* ===== عدد مرات التكرار ===== */
 function setRepeat(n) {
   repeatCount = Math.min(4, Math.max(1, n));
@@ -1267,12 +1286,6 @@ $('#bsmToggle').onclick = () => {
   bsmOn = !bsmOn;
   store.setItem('lbsm', bsmOn ? '1' : '0');
   $('#bsmToggle').textContent = 'نطق البسملة: ' + (bsmOn ? 'مُفعّل' : 'متوقّف');
-};
-$('#pRate').onclick = () => {
-  const rates = [1, 1.25, 1.5, 0.85];
-  rec.rate = rates[(rates.indexOf(rec.rate) + 1) % rates.length];
-  audio.playbackRate = rec.rate;
-  $('#pRate').textContent = rec.rate + '×';
 };
 $('#pbar').onclick = e => {
   if (!audio.duration) return;
@@ -1607,7 +1620,7 @@ function apPlay(sub) {
   if (player.classList.contains('on') || !audio.paused) {
     audio.pause();
     ayaQueue = [];
-    player.classList.remove('on'); player.classList.remove('pHide'); clearTimeout(pHideT);
+    player.classList.remove('on');
     document.body.classList.remove('playing'); clearHl(); nowMark = null; applyNow(); msClear();
   }
   aAudio.src = apUrl(it.u);
@@ -1849,6 +1862,131 @@ function hideAyaQuick() {
 $('#aqPlay').onclick = () => { if (ayaQCur) { playAyah(ayaQCur.s, ayaQCur.a); hideAyaQuick(); } };
 $('#aqTafsir').onclick = () => { if (ayaQCur) { const c = ayaQCur; hideAyaQuick(); openAyaSheet(c.s, c.a); } };
 $('#aqClose').onclick = () => { hideAyaQuick(); clearHl(); };
+$('#aqVrec').onclick = () => { if (ayaQCur) { vrRefUpd(ayaQCur.s, ayaQCur.a); hideAyaQuick(); clearHl(); } vrOpen(true); };
+
+/* ===== تلاوتي بصوتي: تسجيل التلاوة وحفظها على الجهاز فقط (IndexedDB) — لا يُرفع أي شيء ===== */
+let vrDB = null, vrStream = null, vrMR = null, vrChunks = [], vrT0 = 0, vrTick = null, vrUrl = null;
+let vrRefS = null, vrRefA = null, vrRefPage = 1;
+function vrDb() {
+  return new Promise(res => {
+    if (vrDB) return res(vrDB);
+    let rq;
+    try { rq = indexedDB.open('quranVoice', 1); } catch (e) { return res(null); }
+    rq.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('recs')) db.createObjectStore('recs', { keyPath: 'id', autoIncrement: true });
+    };
+    rq.onsuccess = e => { vrDB = e.target.result; res(vrDB); };
+    rq.onerror = () => res(null);
+  });
+}
+function vrFmt(ms) { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function vrRefUpd(s, a) {
+  const el = $('#vrRef'); if (!el) return;
+  const t = $('#vrAyat');
+  if (s && a) {
+    let name = '';
+    try { name = SURAS[s - 1][1]; } catch (e) {}
+    el.textContent = 'المرجع: سورة ' + name + ' — آية ' + a;
+    if (t) t.textContent = AYATEXT[s + ':' + a] || '';
+  } else {
+    el.textContent = 'المرجع: صفحة ' + state.page;
+    if (t) t.textContent = '';
+  }
+}
+async function vrRender() {
+  const db = await vrDb(); const el = $('#vrList'); if (!el) return;
+  if (!db) { el.innerHTML = '<p class="tafSrc">التخزين المحلي غير متاح في هذا المتصفح.</p>'; return; }
+  const rows = await new Promise(res => { const rq = db.transaction('recs').objectStore('recs').getAll(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res([]); });
+  rows.sort((x, y) => y.id - x.id);
+  el.innerHTML = rows.length ? rows.map(r =>
+    '<div class="vrItem"><b>' + r.label + '</b><span class="vrMeta">' + vrFmt(r.dur) + ' · ' + new Date(r.t).toLocaleDateString('ar-MA') + '</span>' +
+    '<div class="vrActs"><button class="btn sm" data-play="' + r.id + '">▶ استماع</button><button class="btn sm" data-dl="' + r.id + '">⬇ حفظ على الجهاز</button><button class="btn sm danger" data-del="' + r.id + '">🗑 حذف</button></div></div>'
+  ).join('') : '<p class="tafSrc">لا توجد تسجيلات بعد — اضغط «ابدأ التسجيل» واقرأ الآية بصوتك.</p>';
+}
+async function vrGet(id) {
+  const db = await vrDb(); if (!db) return null;
+  return new Promise(res => { const rq = db.transaction('recs').objectStore('recs').get(+id); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null); });
+}
+$('#vrList').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = b.dataset.play || b.dataset.dl || b.dataset.del; if (!id) return;
+  const row = await vrGet(id); if (!row) return;
+  if (b.dataset.play) {
+    if (vrUrl) URL.revokeObjectURL(vrUrl);
+    vrUrl = URL.createObjectURL(row.blob);
+    new Audio(vrUrl).play().catch(() => {});
+  } else if (b.dataset.dl) {
+    const u = URL.createObjectURL(row.blob);
+    const a = document.createElement('a');
+    a.href = u; a.download = (row.label || 'rec').replace(/[\\/:*?"<>|]/g, '_') + '.webm';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+  } else {
+    const db = await vrDb();
+    if (db) { db.transaction('recs', 'readwrite').objectStore('recs').delete(+id); }
+    setTimeout(vrRender, 120);
+  }
+});
+function vrOpen(on) {
+  const p = $('#voiceRec'); if (!p) return;
+  p.classList.toggle('open', !!on);
+  if (on) vrRender();
+}
+$('#micBtn').onclick = () => { if (ayaQCur) vrRefUpd(ayaQCur.s, ayaQCur.a); else vrRefUpd(null, null); vrOpen(true); };
+$('#vrClose').onclick = () => vrOpen(false);
+$('#uiHideBtn').onclick = () => hideUI();
+$('#vrRec').onclick = async () => {
+  const btn = $('#vrRec');
+  if (vrMR && vrMR.state === 'recording') { vrMR.stop(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+    $('#vrStatus').textContent = 'التسجيل غير مدعوم في هذا المتصفح.';
+    return;
+  }
+  vrRefS = ayaQCur ? ayaQCur.s : (rec && rec.s ? rec.s : null);
+  vrRefA = ayaQCur ? ayaQCur.a : (rec && rec.a ? rec.a : null);
+  vrRefPage = state.page;
+  try {
+    vrStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (err) {
+    $('#vrStatus').textContent = 'تعذّر الوصول إلى الميكروفون — تحقق من إذن الميكروفون في المتصفح.';
+    return;
+  }
+  vrChunks = [];
+  try { vrMR = new MediaRecorder(vrStream); } catch (err) {
+    $('#vrStatus').textContent = 'التسجيل غير مدعوم في هذا المتصفح.';
+    return;
+  }
+  vrMR.ondataavailable = e => { if (e.data && e.data.size) vrChunks.push(e.data); };
+  vrMR.onstop = async () => {
+    clearInterval(vrTick);
+    btn.classList.remove('on'); btn.textContent = '● ابدأ التسجيل';
+    const dur = Date.now() - vrT0;
+    (vrStream ? vrStream.getTracks() : []).forEach(t => t.stop());
+    vrStream = null; vrMR = null;
+    const blob = new Blob(vrChunks, { type: 'audio/webm' });
+    if (!blob.size) { $('#vrStatus').textContent = 'لم يُسجَّل أي صوت.'; return; }
+    let name = '';
+    try { name = vrRefS ? SURAS[vrRefS - 1][1] : ''; } catch (e) {}
+    const label = (vrRefS && vrRefA) ? 'سورة ' + name + ' — آية ' + vrRefA : 'صفحة ' + vrRefPage;
+    const db = await vrDb();
+    if (db) {
+      await new Promise(res => { const tx = db.transaction('recs', 'readwrite'); tx.objectStore('recs').add({ blob: blob, label: label, s: vrRefS, a: vrRefA, t: Date.now(), dur: dur }); tx.oncomplete = () => res(); tx.onerror = () => res(); });
+      $('#vrStatus').textContent = 'حُفظ التسجيل على جهازك ✓';
+    } else {
+      $('#vrStatus').textContent = 'تعذّر الحفظ المحلي.';
+    }
+    vrRender();
+  };
+  vrT0 = Date.now();
+  vrMR.start();
+  btn.classList.add('on'); btn.textContent = '■ إيقاف التسجيل';
+  $('#vrStatus').textContent = 'جارٍ التسجيل... اقرأ الآية بصوتك.';
+  $('#vrTime').textContent = '0:00';
+  clearInterval(vrTick);
+  vrTick = setInterval(() => { $('#vrTime').textContent = vrFmt(Date.now() - vrT0); }, 500);
+};
+
 /* تشغيل قائمة آيات متتابعة (المراجعة المستحقة في مركز الحفظ) */
 function playAyaList(keys) {
   if (!keys || !keys.length) return;
