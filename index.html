@@ -394,6 +394,11 @@ select.vrSura{width:100%;padding:11px 13px;border-radius:12px;border:1px solid v
 .vrAN{font-size:11px;color:var(--emerald);font-weight:700;flex:0 0 auto;line-height:2.15;min-width:34px}
 .vrAT{font-size:14.5px;line-height:2.1;color:var(--ink)}
 
+/* الحفظ التلقائي + أين تسجيلاتي */
+.vrDirRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0 4px}
+#vrDirState{flex:1;min-width:110px}
+#vrWhere{margin:4px 0 8px}
+
 @media print{#bar,#player,#search,.panel,#scrim,#cover,#index,#pnum{display:none!important}
   body{background:#fff}#stage{inset:0;padding:0}#mushaf{box-shadow:none;border:none}}
 
@@ -430,6 +435,12 @@ select.vrSura{width:100%;padding:11px 13px;border-radius:12px;border:1px solid v
   <div class="panel-head"><b>🎙 تلاوتي بصوتي</b><button class="x" id="vrClose">✕</button></div>
   <div class="panel-body">
     <p class="vrNote">اختر السورة <b>بالاسم</b> واقرأ آياتها ثم سجّل تلاوتك — التسجيلات <b>محفوظة على جهازك فقط</b> ولا تُرفع إلى أي خادم.</p>
+    <div class="vrDirRow">
+      <button class="btn sm" id="vrDirBtn">📂 مجلد الحفظ التلقائي</button>
+      <span class="vrMeta" id="vrDirState"></span>
+      <button class="btn sm" id="vrWhereBtn">❓ أين تسجيلاتي؟</button>
+    </div>
+    <div class="vrNote" id="vrWhere" hidden>تسجيلاتك في مكانين على جهازك ولا شيء يُرسل إلى الإنترنت: (1) <b>داخل المتصفح</b> — تجدها هنا في «تسجيلاتي» دائمًا وتعمل دون إنترنت. (2) <b>نسخة الملفات</b> — تُنسخ تلقائيًا إلى المجلد الذي اخترته، أو احفظها بزر «📂 حفظ في الملفات» فتظهر في تطبيق «الملفات».</div>
     <select id="vrSura" class="vrSura" aria-label="اختر السورة"></select>
     <div class="vrRecBar">
       <button class="btn gold" id="vrRec">● تسجيل</button>
@@ -1884,10 +1895,11 @@ function vrDb() {
   return new Promise(res => {
     if (vrDB) return res(vrDB);
     let rq;
-    try { rq = indexedDB.open('quranVoice', 1); } catch (e) { return res(null); }
+    try { rq = indexedDB.open('quranVoice', 2); } catch (e) { return res(null); }
     rq.onupgradeneeded = e => {
       const db = e.target.result;
       if (!db.objectStoreNames.contains('recs')) db.createObjectStore('recs', { keyPath: 'id', autoIncrement: true });
+      if (!db.objectStoreNames.contains('cfg')) db.createObjectStore('cfg', { keyPath: 'k' });
     };
     rq.onsuccess = e => { vrDB = e.target.result; res(vrDB); };
     rq.onerror = () => res(null);
@@ -1928,7 +1940,7 @@ async function vrRender() {
   rows.sort((x, y) => y.id - x.id);
   el.innerHTML = rows.length ? rows.map(r =>
     '<div class="vrItem"><b>' + r.label + '</b><span class="vrMeta">' + vrFmt(r.dur) + ' · ' + new Date(r.t).toLocaleDateString('ar-MA') + '</span>' +
-    '<div class="vrActs"><button class="btn sm gold" data-play="' + r.id + '">▶ استماع</button><button class="btn sm danger" data-del="' + r.id + '">🗑 حذف</button><button class="btn sm" data-dl="' + r.id + '" title="حفظ ملف على الجهاز">⬇</button></div></div>'
+    '<div class="vrActs"><button class="btn sm gold" data-play="' + r.id + '">▶ استماع</button><button class="btn sm danger" data-del="' + r.id + '">🗑 حذف</button><button class="btn sm" data-save="' + r.id + '">📂 حفظ في الملفات</button></div></div>'
   ).join('') : '<p class="tafSrc">لا توجد تسجيلات بعد — اختر السورة واضغط «تسجيل».</p>';
 }
 async function vrGet(id) {
@@ -1937,24 +1949,95 @@ async function vrGet(id) {
 }
 $('#vrList').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
-  const id = b.dataset.play || b.dataset.dl || b.dataset.del; if (!id) return;
+  const id = b.dataset.play || b.dataset.save || b.dataset.del; if (!id) return;
   const row = await vrGet(id); if (!row) return;
   if (b.dataset.play) {
     if (vrUrl) URL.revokeObjectURL(vrUrl);
     vrUrl = URL.createObjectURL(row.blob);
     new Audio(vrUrl).play().catch(() => {});
-  } else if (b.dataset.dl) {
+  } else if (b.dataset.save) {
+    const fname = (row.label || 'rec').replace(/[\\/:*?"<>|]/g, '_') + '.webm';
+    if (window.showSaveFilePicker) {
+      try {
+        const h = await window.showSaveFilePicker({ suggestedName: fname, types: [{ description: 'تسجيل صوتي', accept: { 'audio/webm': ['.webm'] } }] });
+        const w = await h.createWritable();
+        await w.write(row.blob); await w.close();
+        $('#vrStatus').textContent = 'حُفظ الملف في المجلد الذي اخترته ✓';
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') { $('#vrStatus').textContent = 'أُلغي الحفظ.'; return; }
+      }
+    }
     const u = URL.createObjectURL(row.blob);
     const a = document.createElement('a');
-    a.href = u; a.download = (row.label || 'rec').replace(/[\\/:*?"<>|]/g, '_') + '.webm';
+    a.href = u; a.download = fname;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 4000);
+    $('#vrStatus').textContent = 'على iPhone: اختر «حفظ في الملفات» من اللوحة الظاهرة ✓';
   } else {
     const db = await vrDb();
     if (db) { db.transaction('recs', 'readwrite').objectStore('recs').delete(+id); }
     setTimeout(vrRender, 120);
   }
 });
+let vrDirHandle = null;
+function vrStamp() {
+  const d = new Date();
+  return d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '-' + ('0' + d.getHours()).slice(-2) + ('0' + d.getMinutes()).slice(-2);
+}
+async function vrCfgGet(k) {
+  const db = await vrDb(); if (!db) return null;
+  return new Promise(res => {
+    try {
+      const rq = db.transaction('cfg').objectStore('cfg').get(k);
+      rq.onsuccess = () => res(rq.result || null);
+      rq.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+async function vrCfgPut(k, v) {
+  const db = await vrDb(); if (!db) return;
+  try { db.transaction('cfg', 'readwrite').objectStore('cfg').put({ k: k, v: v }); } catch (e) {}
+}
+async function vrDirState() {
+  const el = $('#vrDirState'); if (!el) return;
+  const supported = !!window.showDirectoryPicker;
+  const btn = $('#vrDirBtn');
+  if (btn) btn.style.display = supported ? '' : 'none';
+  if (!supported) { el.textContent = 'نسخة تلقائية غير مدعومة هنا — استخدم «📂 حفظ في الملفات»'; return; }
+  let h = vrDirHandle;
+  if (!h) { const rec = await vrCfgGet('dir'); h = rec ? rec.v : null; vrDirHandle = h; }
+  el.textContent = h ? ('✓ نسخة تلقائية في: ' + h.name) : 'لا يوجد مجلد تلقائي بعد';
+}
+async function vrDirPick() {
+  if (!window.showDirectoryPicker) return;
+  try {
+    const h = await window.showDirectoryPicker({ id: 'quranVoice', mode: 'readwrite', startIn: 'documents' });
+    await vrCfgPut('dir', h);
+    vrDirHandle = h;
+    vrDirState();
+    $('#vrStatus').textContent = 'ممتاز — سيُنسخ كل تسجيل تلقائيًا إلى هذا المجلد ✓';
+  } catch (e) {}
+}
+async function vrDirWrite(blob, name) {
+  try {
+    let h = vrDirHandle;
+    if (!h) { const rec = await vrCfgGet('dir'); h = rec ? rec.v : null; vrDirHandle = h; }
+    if (!h) return false;
+    if (h.queryPermission) {
+      let st = await h.queryPermission({ mode: 'readwrite' });
+      if (st !== 'granted' && h.requestPermission) st = await h.requestPermission({ mode: 'readwrite' });
+      if (st !== 'granted') return false;
+    }
+    const fh = await h.getFileHandle(name, { create: true });
+    const w = await fh.createWritable();
+    await w.write(blob);
+    await w.close();
+    return true;
+  } catch (e) { return false; }
+}
+$('#vrDirBtn').onclick = () => vrDirPick();
+$('#vrWhereBtn').onclick = () => { const w = $('#vrWhere'); if (w) w.hidden = !w.hidden; };
 function vrOpen(on, s, a) {
   const p = $('#voiceRec'); if (!p) return;
   p.classList.toggle('open', !!on);
@@ -1964,6 +2047,7 @@ function vrOpen(on, s, a) {
     vrSetRef(target, s ? (a || null) : null);
     vrRenderAyat();
     vrRender();
+    vrDirState();
   }
 }
 $('#micBtn').onclick = () => vrOpen(true, (ayaQCur ? ayaQCur.s : null), (ayaQCur ? ayaQCur.a : null));
@@ -2000,13 +2084,24 @@ $('#vrRec').onclick = async () => {
     let name = ''; try { name = SURAS[vrCurS - 1][1]; } catch (e) {}
     const label = vrCurA ? ('سورة ' + name + ' — آية ' + vrCurA) : ('سورة ' + name);
     const db = await vrDb();
+    let ok = false;
     if (db) {
       await new Promise(res => { const tx = db.transaction('recs', 'readwrite'); tx.objectStore('recs').add({ blob: blob, label: label, s: vrCurS, a: vrCurA, t: Date.now(), dur: dur }); tx.oncomplete = () => res(); tx.onerror = () => res(); });
-      $('#vrStatus').textContent = 'حُفظ التسجيل على جهازك ✓ — يُشغَّل الآن';
+      ok = true;
+    }
+    if (ok) {
+      const fname = label.replace(/[\\/:*?"<>|]/g, '_') + ' ' + vrStamp() + '.webm';
+      const copied = await vrDirWrite(blob, fname);
+      let extra = '';
+      if (copied) extra = ' + نسخة تلقائية في مجلدك ✓';
+      else if (window.showDirectoryPicker) extra = ' — لنسخ تلقائي دائم فعّل «مجلد الحفظ التلقائي»';
+      else extra = ' — اضغط «📂 حفظ في الملفات» لوضع نسخة في تطبيق الملفات';
+      $('#vrStatus').textContent = 'حُفظ التسجيل على جهازك ✓' + extra;
     } else {
       $('#vrStatus').textContent = 'تعذّر الحفظ المحلي.';
     }
     vrRender();
+    vrDirState();
     if (vrUrl) URL.revokeObjectURL(vrUrl);
     vrUrl = URL.createObjectURL(blob);
     new Audio(vrUrl).play().catch(() => {});
