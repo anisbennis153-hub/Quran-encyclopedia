@@ -341,6 +341,9 @@ html.night .prayerGrid b i{color:var(--gold-2)}
   background:var(--paper);border-radius:22px 22px 0 0;border-top:2px solid color-mix(in srgb,var(--gold) 45%,transparent);
   box-shadow:0 -18px 50px rgba(10,25,20,.30)}
 #ayaSheet.open{display:flex}
+.ayaQuick{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:135;display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.ayaQuick[hidden]{display:none}
+body.playing .ayaQuick{bottom:104px}
 #ayaSheet .sheetHead{display:flex;align-items:center;gap:9px;padding:15px 18px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 #ayaSheet .sheetHead b{font-size:14px;color:var(--green)}
 html.night #ayaSheet .sheetHead b{color:var(--gold-2)}
@@ -464,7 +467,7 @@ body.ap-on #ayaSheet{bottom:0}
       <div class="rowline" style="margin-top:8px">
         <button class="btn" id="installBtn2" style="flex:1">⬇ تثبيت التطبيق على جهازك</button>
       </div>
-      <div style="font-size:10.5px;color:var(--ink-2);line-height:1.7;margin-top:8px">التفاسير: الميسّر · السعدي · ابن كثير · الطبري · القرطبي. الكتب: الكتب الستة والموطأ والأربعون النووية ورياض الصالحين والشمائل وحصن المسلم والداء والدواء والعقيدة الطحاوية. الصوتيات: دروس لشيوخ مغاربة ومشارقة — فريد الأنصاري والكتاني والريسوني والقرني والعودة والنابلسي — و4 قرّاء مغاربة.</div>
+      <div style="font-size:10.5px;color:var(--ink-2);line-height:1.7;margin-top:8px">التفاسير: الميسّر · السعدي · ابن كثير · الطبري · القرطبي. الكتب: الكتب الستة والموطأ والأربعون النووية ورياض الصالحين والشمائل وحصن المسلم والداء والدواء. الصوتيات: دروس لشيوخ مغاربة ومشارقة — فريد الأنصاري والكتاني والريسوني والقرني والعودة والنابلسي — و4 قرّاء مغاربة.</div>
     </div>
     <div class="sec">
       <h5>🖥 العرض</h5>
@@ -645,6 +648,7 @@ body.ap-on #ayaSheet{bottom:0}
     <div class="spacer" style="flex:1"></div>
     <button class="btn" id="ayaPrev" aria-label="الآية السابقة" title="الآية السابقة">‹ السابقة</button>
     <button class="btn" id="ayaNext" aria-label="الآية التالية" title="الآية التالية">التالية ›</button>
+    <button class="btn gold" id="ayaPlay" aria-label="تلاوة الآية">▶ تلاوة</button>
     <button class="btn" id="ayaCopy" aria-label="نسخ الآية">📋 نسخ</button>
     <button class="btn" id="ayaShare" aria-label="مشاركة الآية">↗ مشاركة</button>
     <button class="btn" id="ayaClose" aria-label="إغلاق">✕</button>
@@ -656,6 +660,13 @@ body.ap-on #ayaSheet{bottom:0}
     <div class="tafTxt" id="ayaTaf">—</div>
     <div class="mini" style="margin-top:16px">التفاسير منسوبة لمصادرها ولا تُدمج. معاني الكلمات وأسباب النزول غير متوفرة في هذه النسخة.</div>
   </div>
+</div>
+
+<!-- شريط إجراءات الآية السريع: القراءة والتلاوة لا تختلطان مع التفسير -->
+<div id="ayaQuick" class="ayaQuick" role="toolbar" aria-label="إجراءات الآية" hidden>
+  <button class="btn gold" id="aqPlay">▶ تلاوة الآية</button>
+  <button class="btn" id="aqTafsir">📖 التفسير</button>
+  <button class="btn" id="aqClose" aria-label="إغلاق الشريط">✕</button>
 </div>
 
 <audio id="audio" preload="none"></audio>
@@ -976,7 +987,7 @@ function doSearch(q) {
     const goHit = () => {
       go(pageOf(+el.dataset.s, +el.dataset.a));
       toggleSearch(false);
-      setTimeout(() => openAyaSheet(+el.dataset.s, +el.dataset.a), 140);
+      setTimeout(() => showAyaQuick(+el.dataset.s, +el.dataset.a), 140);
     };
     el.onclick = goHit;
     el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHit(); } };
@@ -1062,21 +1073,26 @@ pageEl.addEventListener('click', e => {
   const w = e.target.closest('.w');
   if (!w) return;
   if (state.uiHidden) { showUI(); return; }
-  openAyaSheet(+w.dataset.s, +w.dataset.a);
+  clearTimeout(ayaQTimer);
+  ayaQTimer = setTimeout(() => showAyaQuick(+w.dataset.s, +w.dataset.a), 240);
 });
 pageEl.addEventListener('dblclick', e => {
   const w = e.target.closest('.w');
-  if (w) playAyah(+w.dataset.s, +w.dataset.a);
+  if (!w) return;
+  clearTimeout(ayaQTimer);
+  hideAyaQuick();
+  playAyah(+w.dataset.s, +w.dataset.a);
 });
 $('#stage').addEventListener('click', e => {
   if (e.target.closest('.w')) return;
+  hideAyaQuick();
   state.uiHidden ? showUI() : hideUI();
 });
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.key === 'ArrowRight') go(state.page - 1);
   if (e.key === 'ArrowLeft') go(state.page + 1);
-  if (e.key === 'Escape') { toggleSearch(false); toggleIndex(false); openSheet(false); closeAyaSheet(); $('#library').classList.remove('open'); $('#audioLib').classList.remove('open'); }
+  if (e.key === 'Escape') { toggleSearch(false); toggleIndex(false); openSheet(false); closeAyaSheet(); hideAyaQuick(); $('#library').classList.remove('open'); $('#audioLib').classList.remove('open'); }
   if (e.key === ' ') { e.preventDefault(); $('#pPlay').click(); }
 });
 
@@ -1191,6 +1207,7 @@ audio.ontimeupdate = () => {
   if (audio.duration) $('#pbarI').style.width = (audio.currentTime / audio.duration * 100).toFixed(1) + '%';
 };
 function nextAyah() {
+  if (ayaQueue.length) { const nx = ayaQueue.shift(); playAyah(nx[0], nx[1]); return; }
   let { s, a } = rec;
   if (a < SURAS[s-1][2]) a++;
   else if (s < 114) { s++; a = 1; } else { return; }
@@ -1203,7 +1220,7 @@ function nextAyah() {
 }
 $('#pPlay').onclick = () => { if (audio.paused) doPlay(); else audio.pause(); };
 $('#pNext').onclick = () => nextAyah();
-$('#pClose').onclick = () => { audio.pause(); audio.src = ''; player.classList.remove('on'); document.body.classList.remove('playing'); clearHl(); nowMark = null; applyNow(); };
+$('#pClose').onclick = () => { audio.pause(); audio.src = ''; ayaQueue = []; player.classList.remove('on'); document.body.classList.remove('playing'); clearHl(); nowMark = null; applyNow(); };
 /* ===== عدد مرات التكرار ===== */
 function setRepeat(n) {
   repeatCount = Math.min(4, Math.max(1, n));
@@ -1328,13 +1345,12 @@ const BOOKS = [
   { id:'shamail',  ic:'🕌', t:'الشمائل المحمدية', s:'402 حديثًا في 57 بابًا — صفات النبي ﷺ' },
   { id:'hisn',     ic:'🤲', t:'حصن المسلم', s:'268 دعاءًا في 132 بابًا — الأذكار اليومية' },
   { id:'daw',      ic:'💊', t:'الداء والدواء', s:'ابن قيم الجوزية — داء القلوب وأدويةها' },
-  { id:'tahawiyya',ic:'📜', t:'العقيدة الطحاوية', s:'الإمام الطحاوي — أهم نص في العقيدة' },
   { id:'manhaj',   ic:'🧭', t:'منهاج المسلم', s:'أبو بكر الجزائري — العقيدة والآداب والأخلاق والعبادات والمعاملات' },
   { id:'seerah',   ic:'🌙', t:'السيرة النبوية', s:'353 موضعًا في السيرة والشمائل والأخلاق مع الشرح' },
 ];
 
 const COLLS = ['abudawud','nasai','tirmidhi','ibnmajah','malik','shamail','hisn'];
-const TEXTS = ['daw','tahawiyya'];
+const TEXTS = ['daw'];
 
 function libHome() {
   $('#libTitle').textContent = 'المكتبة';
@@ -1523,7 +1539,7 @@ function libCollList(id, bi) {
   $('#libBody').scrollTop = 0;
 }
 
-/* ---------- الكتب النصية: الداء والدواء، العقيدة الطحاوية ---------- */
+/* ---------- الكتب النصية: الداء والدواء ---------- */
 function libTextBook(id) {
   const d = LIB['_' + id];
   d._p = 1;
@@ -1778,6 +1794,32 @@ $('#ayaCopy').onclick = async () => {
   try { await navigator.clipboard.writeText(ayaShareText()); $('#ayaCopy').textContent = '✓ نُسخ'; } catch (e) {}
   setTimeout(() => { $('#ayaCopy').textContent = '📋 نسخ'; }, 1300);
 };
+$('#ayaPlay').onclick = () => { if (ayaCur) playAyah(ayaCur.s, ayaCur.a); };
+/* شريط الإجراءات السريع للآية: تلاوة/تفسير باختيار صريح — لا خلط بين القراءة والتفسير */
+let ayaQTimer = null, ayaQCur = null, ayaQueue = [];
+function showAyaQuick(s, a) {
+  ayaQCur = { s, a };
+  const q = $('#ayaQuick');
+  if (q) q.hidden = false;
+  highlightAyah(s, a);
+}
+function hideAyaQuick() {
+  const q = $('#ayaQuick');
+  if (q) q.hidden = true;
+  ayaQCur = null;
+}
+$('#aqPlay').onclick = () => { if (ayaQCur) { playAyah(ayaQCur.s, ayaQCur.a); hideAyaQuick(); } };
+$('#aqTafsir').onclick = () => { if (ayaQCur) { const c = ayaQCur; hideAyaQuick(); openAyaSheet(c.s, c.a); } };
+$('#aqClose').onclick = () => { hideAyaQuick(); clearHl(); };
+/* تشغيل قائمة آيات متتابعة (المراجعة المستحقة في مركز الحفظ) */
+function playAyaList(keys) {
+  if (!keys || !keys.length) return;
+  recRange = null;
+  try { rangeSync(); } catch (e) {}
+  ayaQueue = keys.slice(1).map(k => { const p = k.split(':'); return [+p[0], +p[1]]; });
+  const p = keys[0].split(':');
+  playAyah(+p[0], +p[1]);
+}
 $('#ayaShare').onclick = async () => {
   const txt = ayaShareText();
   if (navigator.share) { try { await navigator.share({ title: 'المصحف الشريف', text: txt }); } catch (e) {} }

@@ -302,8 +302,7 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
     } catch (e) { }
     /* الكتب النصية */
     for (const [pid, cat, catn, title, teacher] of [
-      ['daw', 'manners', 'الآداب', 'الداء والدواء', 'ابن قيم الجوزية'],
-      ['tahawiyya', 'aqidah', 'العقيدة', 'العقيدة الطحاوية', 'الإمام أبو جعفر الطحاوي']
+      ['daw', 'manners', 'الآداب', 'الداء والدواء', 'ابن قيم الجوزية']
     ]) {
       try {
         await need(pid);
@@ -702,12 +701,22 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
       </div>
       <div class="p2card" id="p2hPlans" style="margin-top:12px"></div>
       <div class="p2secT">🔁 المراجعة المستحقة اليوم</div>
+      <div class="p2row" style="margin-bottom:8px"><button class="p2btn gold" id="p2hPlayDue">▶ تشغيل المراجعة المستحقة تباعًا</button></div>
       <div class="p2card" id="p2hDue"></div>
       <div class="p2secT">📊 إنجازي حسب السور (أول 12 سورة بنشاط)</div>
       <div class="p2card" id="p2hSuras"></div>
       <div class="p2secT">🕘 سجل الحفظ</div>
       <div class="p2card" id="p2hLog"></div>`;
 
+    const playPlanRange = (pl) => {
+      const ayahs = planAyahs(pl);
+      if (!ayahs.length) return toast('الخطة فارغة');
+      const [s1, a1] = ayahs[0], [s2, a2] = ayahs[ayahs.length - 1];
+      recRange = { s1, a1, s2, a2 }; rangeSync();
+      setRepeat(2);
+      playAyah(s1, a1);
+      toast('▶ تشغيل نطاق الخطة — كل آية مرتين ثم التالي تلقائيًا');
+    };
     const drawPlans = () => {
       const d = enrollPlans();
       $p('#p2hPlans').innerHTML = h.plans.length ? h.plans.map(pl => {
@@ -718,6 +727,7 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
           <div class="n"><b>${esc(pl.title)}</b><div class="mini" style="color:var(--p2ink2)">${ayahs.length} آية · الهدف اليومي ${toArN(pl.daily || 3)} آيات</div>
           <div class="p2prog" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>
           <span class="p2chip g">${toArN(pct)}٪</span>
+          <button class="p2btn sm gold" data-playplan="${pl.id}">▶ استماع</button>
           <button class="p2btn sm danger" data-delplan="${pl.id}">حذف</button>
         </div>`;
       }).join('') : '<div class="p2empty">لا خطط بعد — أنشئ خطتك الأولى بالأعلى (سورة/نطاق/صفحات/جزء).</div>';
@@ -730,6 +740,11 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
         if (!confirm('حذف الخطة؟ (لن تُحذف علامات الحفظ المسجّلة)')) return;
         const hh = hifz(); hh.plans = hh.plans.filter(x => x.id !== el.dataset.delplan); saveH(hh); P.open('hifz');
       });
+      $p('#p2hPlans').querySelectorAll('[data-playplan]').forEach(el => el.onclick = e => {
+        e.stopPropagation();
+        const pl = hifz().plans.find(x => x.id === el.dataset.playplan);
+        if (pl) playPlanRange(pl);
+      });
     };
     const enrollPlans = () => h;
 
@@ -738,7 +753,7 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
         const [s, a] = k.split(':').map(Number);
         return `<div class="p2row" style="border-bottom:1px dashed var(--p2bd);padding:9px 0">
           <b style="flex:1">سورة ${esc(SURAS[s - 1][1])} — الآية ${toArN(a)}</b>
-          <button class="p2btn sm ghost" data-listen="${k}">▶ استمع</button>
+          <button class="p2btn sm gold" data-listen="${k}">▶ استمع</button>
           <button class="p2btn sm gold" data-revok="${k}">راجعتها بسهولة</button>
           <button class="p2btn sm danger" data-revhard="${k}">تحتاج جهدًا</button>
         </div>`;
@@ -784,6 +799,12 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
 
     drawPlans(); drawDue(); drawSuras(); drawLog();
 
+    $p('#p2hPlayDue').onclick = () => {
+      if (!due.length) return toast('لا مراجعات مستحقة اليوم');
+      playAyaList(due.map(([k]) => k));
+      toast('▶ تشغيل المراجعة المستحقة تباعًا — الانتقال تلقائي');
+    };
+
     $p('#p2hAdd').onclick = () => {
       const type = $p('#p2hType').value;
       const s = +$p('#p2hS').value, a1 = +$p('#p2hA1').value, a2 = +$p('#p2hA2').value;
@@ -826,7 +847,7 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
           <h2 style="margin:4px 0;color:var(--p2e2);font-size:16px">${esc(pl.title)}</h2>
           <div class="mini" style="color:var(--p2ink2)">${ayahs.length} آية · التقدّم ${toArN(pctMemoIn(ayahs, h.marks))}٪ (بعلاماتك أنت)</div>
           <div class="p2row" style="margin-top:10px">
-            <button class="p2btn gold" id="p2pAudio">▶ استماع مساعد (تكرار النطاق)</button>
+            <button class="p2btn gold" id="p2pAudio">▶ تشغيل نطاق الخطة (تكرار ثم التالي)</button>
             <button class="p2btn ghost" id="p2pHide">${state.hidden ? '👁 إظهار النصوص (اختبار ذاتي)' : '🙈 إخفاء النصوص'}</button>
             <button class="p2btn ghost" id="p2pAllMemo">✓ علامة "محفوظة" للنطاق</button>
             <button class="p2btn ghost" id="p2pAllRev">↻ علامة "تحتاج مراجعة" للنطاق</button>
@@ -933,8 +954,7 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
       { id: 'malik', part: 'malik', cat: 'hadith' },
       { id: 'shamail', part: 'shamail', cat: 'seerah' },
       { id: 'hisn', part: 'hisn', cat: 'aqidah' },
-      { id: 'daw', part: 'daw', cat: 'aqidah' },
-      { id: 'tahawiyya', part: 'tahawiyya', cat: 'aqidah' }
+      { id: 'daw', part: 'daw', cat: 'aqidah' }
     ];
     const loaded = [];
     for (const bm of booksMeta) {
@@ -1366,8 +1386,7 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
     { id: 'riyad', label: 'رياض الصالحين', cat: 'hadith' },
     { id: 'shamail', label: 'الشمائل المحمدية', cat: 'seerah' },
     { id: 'hisn', label: 'حصن المسلم', cat: 'manners' },
-    { id: 'daw', label: 'الداء والدواء', cat: 'manners' },
-    { id: 'tahawiyya', label: 'العقيدة الطحاوية', cat: 'aqidah' }
+    { id: 'daw', label: 'الداء والدواء', cat: 'manners' }
   ];
   const BCATS = { hadith: 'الحديث', seerah: 'السيرة والشمائل', manners: 'الآداب والأذكار', aqidah: 'العقيدة', tafsir: 'التفسير' };
 
