@@ -107,7 +107,9 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
   const st = document.createElement('style'); st.id = 'p2css'; st.textContent = CSS; document.head.appendChild(st);
 
   /* ---------- عناصر الواجهة العامة ---------- */
-  let view, body, curTab = 'courses', curArg = null;
+  let view, body, curTab = 'hifz', curArg = null;
+  /* أعد courses:true مستقبلًا لإعادة قسم الدورات (الأكاديمية) — الكود محفوظ كاملًا */
+  const FEATURES = { courses: false };
 
   function buildShell() {
     if (view) return;
@@ -129,7 +131,8 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
     $p('#p2close').onclick = p2close;
     $p('#p2toMushaf').onclick = () => { p2close(); hideCover(); showUI(); scheduleLayout(); };
     $p('#p2toHome').onclick = () => { p2close(); showHome(); };
-    const tabs = [['courses', 'الدورات'], ['scholars', 'العلماء والدروس'], ['hifz', 'حفظ القرآن'], ['quiz', 'الاختبارات'], ['azkar', 'الأذكار'], ['profile', 'حسابي']];
+    const tabs = [['courses', 'الدورات'], ['scholars', 'العلماء والدروس'], ['hifz', 'حفظ القرآن'], ['quiz', 'الاختبارات'], ['azkar', 'الأذكار'], ['profile', 'حسابي']]
+      .filter(([k]) => k !== 'courses' || FEATURES.courses);
     $p('#p2tabs').innerHTML = tabs.map(([k, n]) => `<button class="p2tab" data-t="${k}">${n}</button>`).join('');
     $p('#p2tabs').onclick = e => { const b = e.target.closest('.p2tab'); if (b) p2open(b.dataset.t, null); };
   }
@@ -145,9 +148,10 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
   const RENDERERS = {};
   function p2open(tab, arg) {
     buildShell();
-    curTab = tab || 'courses'; curArg = arg;
+    curTab = tab || (FEATURES.courses ? 'courses' : 'hifz'); curArg = arg;
+    if (curTab === 'courses' && !FEATURES.courses) { toast('قسم الدورات معطّل حاليًا'); curTab = 'hifz'; }
     view.classList.add('open');
-    $p('#p2title').textContent = ({ courses: 'الأكاديمية — الدورات', scholars: 'العلماء والدروس', hifz: 'مركز الحفظ والمراجعة', quiz: 'الاختبارات والتقييم', azkar: 'الأذكار والعبادات اليومية', profile: 'حسابي', admin: 'لوحة الإدارة المحلية' })[curTab] || 'الأكاديمية';
+    $p('#p2title').textContent = ({ courses: 'الأكاديمية — الدورات', scholars: 'العلماء والدروس', hifz: 'مركز الحفظ والمراجعة', quiz: 'الاختبارات والتقييم', azkar: 'الأذكار والعبادات اليومية', profile: 'حسابي', admin: 'لوحة الإدارة المحلية' })[curTab] || 'منصة التعلم';
     $p('#p2tabs').style.display = (curTab === 'admin') ? 'none' : '';
     $p('#p2body').scrollTop = 0;
     $p('#p2tabs').querySelectorAll('.p2tab').forEach(b => b.classList.toggle('on', b.dataset.t === curTab));
@@ -162,7 +166,7 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
     if (hero && !$p('.p2nav')) {
       hero.insertAdjacentHTML('beforeend', `<nav class="p2nav" aria-label="التنقل الرئيسي">
         <button data-p2="mushaf">📖 القرآن الكريم</button>
-        <button data-p2="courses">🎓 الأكاديمية</button>
+        ${FEATURES.courses ? '<button data-p2="courses">🎓 الأكاديمية</button>' : ''}
         <button data-p2="scholars">🕌 العلماء والدروس</button>
         <button data-p2="hifz">💚 حفظ القرآن</button>
         <button data-p2="quiz">📝 الاختبارات</button>
@@ -179,7 +183,7 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
     if (qg && !qg.dataset.p2) {
       qg.dataset.p2 = '1';
       qg.insertAdjacentHTML('beforeend', `
-        <button class="hBtn" onclick="p2.open('courses')">🎓 الدورات</button>
+        ${FEATURES.courses ? '<button class="hBtn" onclick="p2.open(\'courses\')">🎓 الدورات</button>' : ''}
         <button class="hBtn" onclick="p2.open('hifz')">💚 الحفظ</button>
         <button class="hBtn" onclick="p2.open('quiz')">📝 الاختبارات</button>
         <button class="hBtn" onclick="p2.open('profile')">👤 حسابي</button>`);
@@ -189,7 +193,7 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
       sheetBody.dataset.p2 = '1';
       sheetBody.insertAdjacentHTML('beforeend', `<div class="sec"><b>المنصة التعليمية</b>
         <div class="row" style="margin-top:8px">
-          <button class="btn" onclick="p2.open('courses');sheet.classList.remove('open');scrim.classList.remove('on')">الأكاديمية</button>
+          ${FEATURES.courses ? '<button class="btn" onclick="p2.open(\'courses\');sheet.classList.remove(\'open\');scrim.classList.remove(\'on\')">الأكاديمية</button>' : ''}
           <button class="btn" onclick="p2.open('hifz');sheet.classList.remove('open');scrim.classList.remove('on')">حفظ القرآن</button>
           <button class="btn" onclick="p2.open('azkar');sheet.classList.remove('open');scrim.classList.remove('on')">الأذكار</button>
           <button class="btn" onclick="p2.open('profile');sheet.classList.remove('open');scrim.classList.remove('on')">حسابي</button>
@@ -197,7 +201,7 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
     }
   }
 
-  return { $p, $$p, esc, toArN, today, p2store, toast, open: p2open, close: p2close, shell: buildShell, RENDERERS, injectNav, get tab() { return curTab; }, get arg() { return curArg; } };
+  return { $p, $$p, esc, toArN, today, p2store, toast, open: p2open, close: p2close, shell: buildShell, RENDERERS, injectNav, FEATURES, get tab() { return curTab; }, get arg() { return curArg; } };
 })();
 /* ===== Phase 2 — الأكاديمية + العلماء والدروس ===== */
 (function (P) {
@@ -703,6 +707,17 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
       <div class="p2secT">🔁 المراجعة المستحقة اليوم</div>
       <div class="p2row" style="margin-bottom:8px"><button class="p2btn gold" id="p2hPlayDue">▶ تشغيل المراجعة المستحقة تباعًا</button></div>
       <div class="p2card" id="p2hDue"></div>
+      <div class="p2secT">🧠 تقنيات التحفيظ</div>
+      <div class="p2card" id="p2hTech">
+        <div class="mini" style="color:var(--p2ink2);line-height:2">أدوات حفظ فعّالة على نطاق خطتك أو مراجعتك أو نطاق مخصص — كل جولة تُسجَّل في سجل الحفظ.</div>
+        <div class="p2row" style="margin-top:10px;flex-wrap:wrap">
+          <button class="p2btn gold" data-tech="cards">🃏 بطاقات الحفظ</button>
+          <button class="p2btn gold" data-tech="around">🔗 السابق واللاحق</button>
+          <button class="p2btn gold" data-tech="order">🧩 ترتيب الآيات</button>
+          <button class="p2btn gold" data-tech="complete">✍️ إكمال الآية</button>
+          <button class="p2btn ghost" data-tech="listen">🎧 الاستماع المركّز</button>
+        </div>
+      </div>
       <div class="p2secT">📊 إنجازي حسب السور (أول 12 سورة بنشاط)</div>
       <div class="p2card" id="p2hSuras"></div>
       <div class="p2secT">🕘 سجل الحفظ</div>
@@ -805,6 +820,8 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
       toast('▶ تشغيل المراجعة المستحقة تباعًا — الانتقال تلقائي');
     };
 
+    $p('#p2hTech').querySelectorAll('[data-tech]').forEach(el => el.onclick = () => techView(el.dataset.tech));
+
     $p('#p2hAdd').onclick = () => {
       const type = $p('#p2hType').value;
       const s = +$p('#p2hS').value, a1 = +$p('#p2hA1').value, a2 = +$p('#p2hA2').value;
@@ -831,6 +848,246 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
       saveH(hh); toast('أُنشئت الخطة ✓'); P.open('hifz');
     };
   };
+
+
+  /* ================= تقنيات التحفيظ ================= */
+  const TECH_NAMES = { cards: '🃏 بطاقات الحفظ', around: '🔗 السابق واللاحق', order: '🧩 ترتيب الآيات', complete: '✍️ إكمال الآية', listen: '🎧 الاستماع المركّز' };
+
+  function techLog(type, ref) {
+    const hh = hifz(); logHifz(hh, type, ref); saveH(hh);
+  }
+
+  function techView(id) {
+    const h = hifz();
+    const body = P.$p('#p2body');
+    body.innerHTML = `
+      <button class="p2btn ghost sm" id="p2tBack">⬅ مركز الحفظ</button>
+      <div class="p2card" style="margin-top:12px">
+        <h2 style="margin:4px 0;color:var(--p2e2);font-size:16px">${TECH_NAMES[id] || 'تقنية'}</h2>
+        <div class="mini" style="color:var(--p2ink2);line-height:2">اختر مصدر الآيات ثم ابدأ.</div>
+        <div class="p2row" style="margin-top:10px">
+          <select class="p2input" id="p2tSrc" style="flex:1;min-width:170px">
+            <option value="due">المراجعة المستحقة اليوم</option>
+            ${h.plans.map(pl => `<option value="${pl.id}">خطة: ${esc(pl.title)}</option>`).join('')}
+            <option value="custom">نطاق مخصص…</option>
+          </select>
+          <input class="p2input" id="p2tS" type="number" min="1" max="114" placeholder="رقم السورة" style="flex:1;min-width:110px;display:none">
+          <input class="p2input" id="p2tA1" type="number" min="1" placeholder="من آية" style="flex:1;min-width:100px;display:none">
+          <input class="p2input" id="p2tA2" type="number" min="1" placeholder="إلى آية" style="flex:1;min-width:100px;display:none">
+          <button class="p2btn gold" id="p2tGo">▶ ابدأ</button>
+        </div>
+      </div>
+      <div class="p2card" id="p2tStage" style="margin-top:12px"></div>`;
+    $p('#p2tBack').onclick = () => P.open('hifz');
+    const sel = $p('#p2tSrc');
+    const toggleCustom = () => {
+      const c = sel.value === 'custom';
+      ['#p2tS', '#p2tA1', '#p2tA2'].forEach(k => { $p(k).style.display = c ? '' : 'none'; });
+    };
+    sel.onchange = toggleCustom;
+    toggleCustom();
+    $p('#p2tGo').onclick = () => {
+      let ayahs = [];
+      if (sel.value === 'due') {
+        const hh = hifz();
+        ayahs = Object.entries(hh.rev).filter(([k, v]) => v.due <= P.today() && hh.marks[k] === 'memo')
+          .map(([k]) => k.split(':').map(Number));
+      } else if (sel.value === 'custom') {
+        const s2 = +$p('#p2tS').value, a1 = +$p('#p2tA1').value, a2 = +$p('#p2tA2').value;
+        if (!(s2 >= 1 && s2 <= 114 && a1 >= 1 && a2 >= a1)) return toast('أدخل نطاقًا صحيحًا (سورة، من آية، إلى آية)');
+        const end = Math.min(a2, SURAS[s2 - 1][2], a1 + 59);
+        for (let a = a1; a <= end; a++) ayahs.push([s2, a]);
+      } else {
+        const pl = hifz().plans.find(x => x.id === sel.value);
+        if (pl) ayahs = planAyahs(pl);
+      }
+      if (!ayahs.length) return toast('لا آيات في المصدر المختار');
+      ayahs = ayahs.slice().sort((x, y) => (x[0] * 1000 + x[1]) - (y[0] * 1000 + y[1]));
+      const stage = $p('#p2tStage');
+      if (id === 'listen') return techListen(stage, ayahs);
+      if (id === 'cards') return techCards(stage, ayahs);
+      if (id === 'complete') return techComplete(stage, ayahs);
+      if (id === 'around') return techAround(stage, ayahs);
+      if (id === 'order') return techOrder(stage, ayahs);
+    };
+  }
+
+  function techCards(stage, ayahs) {
+    let i = 0, revealed = false, ok = 0, again = 0;
+    const draw = () => {
+      if (i >= ayahs.length) {
+        techLog('تقنية: بطاقات الحفظ', toArN(ayahs.length) + ' آية — ثقة ' + toArN(ok) + ' وإعادة ' + toArN(again));
+        stage.innerHTML = `<div class="p2empty">🎉 اكتملت الجولة: ${toArN(ok)} بثقة · ${toArN(again)} بإعادة.</div>
+          <div class="p2row" style="margin-top:10px"><button class="p2btn gold" id="p2tAgain">↻ جولة أخرى</button></div>`;
+        $p('#p2tAgain').onclick = () => { i = 0; revealed = false; ok = 0; again = 0; draw(); };
+        return;
+      }
+      const [s, a] = ayahs[i];
+      stage.innerHTML = `
+        <div class="p2row" style="justify-content:space-between"><b>البطاقة ${toArN(i + 1)} / ${toArN(ayahs.length)}</b><span class="p2chip">${esc(SURAS[s - 1][1])} · ${toArN(a)}</span></div>
+        <div class="ayaText" style="margin:12px 0;${revealed ? '' : 'filter:blur(7px);user-select:none;cursor:pointer'}">${esc(ayaLine(s, a))}</div>
+        <div class="p2row">
+          ${revealed
+            ? '<button class="p2btn gold" id="p2tOk">✅ حفظتها</button><button class="p2btn ghost" id="p2tRep">↻ أعيدها لاحقًا</button>'
+            : '<button class="p2btn gold" id="p2tShow">👁 إظهار النص</button>'}
+        </div>`;
+      if (revealed) {
+        $p('#p2tOk').onclick = () => { ok++; i++; revealed = false; draw(); };
+        $p('#p2tRep').onclick = () => { again++; i++; revealed = false; draw(); };
+      } else {
+        const show = () => { revealed = true; draw(); };
+        $p('#p2tShow').onclick = show;
+        stage.querySelector('.ayaText').onclick = show;
+      }
+    };
+    draw();
+  }
+
+  function techComplete(stage, ayahs) {
+    let i = 0, revealed = false, ok = 0, again = 0;
+    const half = t => {
+      const w = t.split(/\s+/);
+      if (w.length < 6) return { head: t, tail: '' };
+      const cut = Math.ceil(w.length / 2);
+      return { head: w.slice(0, cut).join(' ') + ' …', tail: w.slice(cut).join(' ') };
+    };
+    const draw = () => {
+      if (i >= ayahs.length) {
+        techLog('تقنية: إكمال الآية', toArN(ayahs.length) + ' آية — ثقة ' + toArN(ok));
+        stage.innerHTML = `<div class="p2empty">🎉 اكتملت الجولة: ${toArN(ok)} أكملتها · ${toArN(again)} تحتاج مراجعة.</div>
+          <div class="p2row" style="margin-top:10px"><button class="p2btn gold" id="p2tAgain">↻ جولة أخرى</button></div>`;
+        $p('#p2tAgain').onclick = () => { i = 0; revealed = false; ok = 0; again = 0; draw(); };
+        return;
+      }
+      const [s, a] = ayahs[i];
+      const t = ayaLine(s, a), hp = half(t);
+      stage.innerHTML = `
+        <div class="p2row" style="justify-content:space-between"><b>أكمل الآية ${toArN(i + 1)} / ${toArN(ayahs.length)}</b><span class="p2chip">${esc(SURAS[s - 1][1])} · ${toArN(a)}</span></div>
+        <div class="ayaText" style="margin:12px 0">${esc(hp.head)}${revealed ? esc(hp.tail) : ''}</div>
+        <div class="p2row">
+          ${revealed
+            ? '<button class="p2btn gold" id="p2tOk">✅ أكملتها</button><button class="p2btn ghost" id="p2tRep">↻ تحتاج مراجعة</button>'
+            : '<button class="p2btn gold" id="p2tShow">👁 إظهار الباقي</button>'}
+        </div>`;
+      if (revealed) {
+        $p('#p2tOk').onclick = () => { ok++; i++; revealed = false; draw(); };
+        $p('#p2tRep').onclick = () => { again++; i++; revealed = false; draw(); };
+      } else {
+        $p('#p2tShow').onclick = () => { revealed = true; draw(); };
+      }
+    };
+    draw();
+  }
+
+  function techAround(stage, ayahs) {
+    let qi = 0, score = 0, q = null;
+    const N = Math.min(6, Math.max(3, ayahs.length));
+    const words = (s, a, n) => ((AYATEXT[s + ':' + a] || '').split(/\s+/).slice(0, n).join(' ')) + '…';
+    const makeQ = () => {
+      const cands = ayahs.filter(([s, a]) => {
+        const up = AYATEXT[s + ':' + (a + 1)] || '', dn = AYATEXT[s + ':' + (a - 1)] || '';
+        return (a < SURAS[s - 1][2] && up) || (a > 1 && dn);
+      });
+      const pool = cands.length ? cands : ayahs;
+      const [s, a] = pool[Math.floor(Math.random() * pool.length)];
+      const hasUp = a < SURAS[s - 1][2] && (AYATEXT[s + ':' + (a + 1)] || '');
+      const hasDn = a > 1 && (AYATEXT[s + ':' + (a - 1)] || '');
+      const dir = hasUp && hasDn ? (Math.random() < .5 ? 1 : -1) : (hasUp ? 1 : -1);
+      const correct = [s, a + dir];
+      const wrong = [];
+      const seen = new Set([a, a + dir]);
+      while (wrong.length < 3) {
+        const ra = 1 + Math.floor(Math.random() * SURAS[s - 1][2]);
+        if (seen.has(ra)) continue;
+        seen.add(ra);
+        if (AYATEXT[s + ':' + ra]) wrong.push([s, ra]);
+      }
+      const opts = [correct, ...wrong].map(x => ({ x, ok: x[1] === correct[1] })).sort(() => Math.random() - .5);
+      q = { s, a, dir, opts };
+    };
+    const draw = () => {
+      if (qi >= N) {
+        techLog('تقنية: السابق واللاحق', 'جولة ' + toArN(score) + '/' + toArN(N));
+        stage.innerHTML = `<div class="p2empty">🏁 النتيجة: ${toArN(score)} / ${toArN(N)}</div>
+          <div class="p2row" style="margin-top:10px"><button class="p2btn gold" id="p2tAgain">↻ جولة أخرى</button></div>`;
+        $p('#p2tAgain').onclick = () => { qi = 0; score = 0; makeQ(); draw(); };
+        return;
+      }
+      if (!q) makeQ();
+      stage.innerHTML = `
+        <div class="p2row" style="justify-content:space-between"><b>سؤال ${toArN(qi + 1)} / ${toArN(N)} · النقاط ${toArN(score)}</b><span class="p2chip">${q.dir > 0 ? 'ما الآية التالية؟' : 'ما الآية السابقة؟'}</span></div>
+        <div class="ayaText" style="margin:12px 0">${esc(words(q.s, q.a, 8))}</div>
+        <div class="p2grid" style="grid-template-columns:1fr">
+          ${q.opts.map((o, idx) => `<button class="p2btn ghost" data-opt="${idx}" style="text-align:right;white-space:normal;line-height:1.9">${esc(words(o.x[0], o.x[1], 8))}</button>`).join('')}
+        </div>`;
+      stage.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => {
+        const o = q.opts[+b.dataset.opt];
+        if (o.ok) { score++; toast('إجابة صحيحة ✓'); }
+        else {
+          const c = q.opts.find(x => x.ok);
+          toast('الصحيح يبدأ: ' + words(c.x[0], c.x[1], 5));
+        }
+        qi++; q = null;
+        setTimeout(draw, 400);
+      });
+    };
+    draw();
+  }
+
+  function techOrder(stage, ayahs) {
+    const n = Math.min(5, ayahs.length);
+    const start = Math.floor(Math.random() * Math.max(1, ayahs.length - n + 1));
+    const seq = ayahs.slice(start, start + n);
+    const cards = seq.map((x, i) => ({ x, i, done: false })).sort(() => Math.random() - .5);
+    let placed = 0, mistakes = 0;
+    const draw = () => {
+      if (placed >= n) {
+        techLog('تقنية: ترتيب الآيات', toArN(n) + ' آيات — أخطاء ' + toArN(mistakes));
+        stage.innerHTML = `<div class="p2empty">🎉 رتّبت ${toArN(n)} آيات — عدد الأخطاء ${toArN(mistakes)}.</div>
+          <div class="p2row" style="margin-top:10px"><button class="p2btn gold" id="p2tAgain">↻ جولة أخرى</button></div>`;
+        $p('#p2tAgain').onclick = () => techOrder(stage, ayahs);
+        return;
+      }
+      stage.innerHTML = `
+        <div class="p2row" style="justify-content:space-between"><b>رتّب الآيات كما في المصحف (اضغط بالترتيب)</b><span class="p2chip">${toArN(placed)} / ${toArN(n)}</span></div>
+        <div class="p2grid" style="margin-top:10px">
+          ${cards.filter(c => !c.done).map(c => `<button class="p2btn ghost" data-ord="${c.i}" style="text-align:right;white-space:normal;line-height:1.9">${esc((AYATEXT[c.x[0] + ':' + c.x[1]] || '').split(/\s+/).slice(0, 5).join(' '))}…</button>`).join('')}
+        </div>`;
+      stage.querySelectorAll('[data-ord]').forEach(b => b.onclick = () => {
+        const idx = +b.dataset.ord;
+        if (idx === placed) {
+          cards.find(c => c.i === idx).done = true;
+          placed++;
+          draw();
+        } else {
+          mistakes++;
+          b.classList.add('danger');
+          setTimeout(() => b.classList.remove('danger'), 450);
+        }
+      });
+    };
+    draw();
+  }
+
+  function techListen(stage, ayahs) {
+    const [s1, a1] = ayahs[0], [s2, a2] = ayahs[ayahs.length - 1];
+    stage.innerHTML = `
+      <div class="mini" style="color:var(--p2ink2);line-height:2">استماع مركّز على ${toArN(ayahs.length)} آية: كل آية تُكرَّر ثم ينتقل تلقائيًا.</div>
+      <div class="p2row" style="margin-top:10px">
+        <select class="p2input" id="p2tRep" style="flex:1;min-width:130px">
+          <option value="1">مرة واحدة</option><option value="2" selected>مرتان</option><option value="3">3 مرات</option><option value="4">4 مرات</option>
+        </select>
+        <button class="p2btn gold" id="p2tPlay">▶ ابدأ الاستماع</button>
+      </div>`;
+    $p('#p2tPlay').onclick = () => {
+      const n = Math.max(1, Math.min(4, +$p('#p2tRep').value || 1));
+      recRange = { s1, a1, s2, a2 }; rangeSync();
+      setRepeat(n);
+      playAyah(s1, a1);
+      techLog('تقنية: الاستماع المركّز', toArN(ayahs.length) + ' آية × ' + toArN(n));
+      toast('▶ تكرار كل آية ' + toArN(n) + ' ثم التالي');
+    };
+  }
 
   /* ---------- شاشة الخطة: علامات + اختبار ذاتي + صوت ---------- */
   function planView(pid) {
@@ -1595,7 +1852,7 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
           <label class="p2lesson" style="flex:1"><input type="checkbox" id="nQuran" ${notif.dailyQuran ? 'checked' : ''} style="width:18px;height:18px"><div class="n">ورد القرآن اليومي</div></label>
           <label class="p2lesson" style="flex:1"><input type="checkbox" id="nHifz" ${notif.hifz ? 'checked' : ''} style="width:18px;height:18px"><div class="n">الحفظ والمراجعة</div></label>
           <label class="p2lesson" style="flex:1"><input type="checkbox" id="nAzkar" ${notif.azkar ? 'checked' : ''} style="width:18px;height:18px"><div class="n">الأذكار</div></label>
-          <label class="p2lesson" style="flex:1"><input type="checkbox" id="nCourses" ${notif.courses ? 'checked' : ''} style="width:18px;height:18px"><div class="n">متابعة الدورات</div></label>
+          ${P.FEATURES.courses ? '<label class="p2lesson" style="flex:1"><input type="checkbox" id="nCourses" ' + (notif.courses ? 'checked' : '') + ' style="width:18px;height:18px"><div class="n">متابعة الدورات</div></label>' : ''}
         </div>
         <div class="mini" style="color:var(--p2ink2);margin-top:8px">تذكير داخل التطبيق يعمل أثناء فتح المنصة؛ التنبيهات في الخلفية تحتاج خدمة خادمة (مذكورة كمهمة متبقية).</div>
       </div>
@@ -1620,9 +1877,9 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
     $p('#p2nameInput').oninput = e => { const p2 = p2store.get('profile', {}); p2.name = e.target.value; p2store.set('profile', p2); };
     const saveNotif = () => p2store.set('notif', {
       on: $p('#nOn').checked, dailyQuran: $p('#nQuran').checked, hifz: $p('#nHifz').checked,
-      azkar: $p('#nAzkar').checked, courses: $p('#nCourses').checked, time: $p('#nTime').value
+      azkar: $p('#nAzkar').checked, courses: $p('#nCourses') ? $p('#nCourses').checked : false, time: $p('#nTime').value
     });
-    ['#nOn', '#nQuran', '#nHifz', '#nAzkar', '#nCourses', '#nTime'].forEach(s => { $p(s).onchange = saveNotif; });
+    ['#nOn', '#nQuran', '#nHifz', '#nAzkar', '#nCourses', '#nTime'].forEach(s => { const el = $p(s); if (el) el.onchange = saveNotif; });
     $p('#nPerm').onclick = async () => {
       if (!('Notification' in window)) return toast('المتصفح لا يدعم الإشعارات');
       const r = await Notification.requestPermission();
