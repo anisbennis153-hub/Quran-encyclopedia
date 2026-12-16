@@ -99,9 +99,6 @@ padding:30px 22px;text-align:center;line-height:2.2;margin:18px 0}
 .p2stat b{display:block;font-size:21px;color:var(--p2e2);margin-bottom:3px}
 .p2stat span{font-size:11px;color:var(--p2ink2)}
 @media (max-width:640px){.p2grid{grid-template-columns:1fr}.p2top b{font-size:13.5px}.p2wrap{padding:14px 11px 90px}}
-#p2rotate{position:fixed;inset:0;z-index:6000;background:var(--p2e2);color:#f6efdd;display:none;
-align-items:center;justify-content:center;text-align:center;padding:24px;font-size:15px;line-height:2.2}
-@media (orientation:landscape) and (max-height:560px){#p2rotate{display:flex}}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 `;
   const st = document.createElement('style'); st.id = 'p2css'; st.textContent = CSS; document.head.appendChild(st);
@@ -2170,17 +2167,6 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
   }
 
   /* ================= الإقلاع ================= */
-  /* قفل الوضع العمودي على الهواتف فقط (اللوحي وسطح المكتب يبقى أفقيًا مقبولًا) */
-  function rotateGuard() {
-    if (document.getElementById('p2rotate')) return;
-    const d = document.createElement('div');
-    d.id = 'p2rotate';
-    d.setAttribute('role', 'alert');
-    d.innerHTML = `<div><div style="font-size:46px">📱</div><b style="font-size:17px">يرجى استخدام الوضع العمودي</b>
-      <div class="mini" style="margin-top:8px;opacity:.85">المصحف على الهاتف يعمل بالوضع العمودي فقط — لراحة القراءة ودقة تخطيط المصحف.</div></div>`;
-    document.body.appendChild(d);
-  }
-
   /* أسهم تصفّح الآيات داخل لوح التفسير */
   function ayaNavInit() {
     const prev = document.getElementById('ayaPrev'), next = document.getElementById('ayaNext');
@@ -2228,7 +2214,6 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
   function boot() {
     try {
       P.injectNav();
-      rotateGuard();
       ayaNavInit();
       homeBanner();
       extraCoursesHook();
