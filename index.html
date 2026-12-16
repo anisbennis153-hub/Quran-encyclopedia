@@ -1220,7 +1220,7 @@ function nextAyah() {
 }
 $('#pPlay').onclick = () => { if (audio.paused) doPlay(); else audio.pause(); };
 $('#pNext').onclick = () => nextAyah();
-$('#pClose').onclick = () => { audio.pause(); audio.src = ''; ayaQueue = []; player.classList.remove('on'); document.body.classList.remove('playing'); clearHl(); nowMark = null; applyNow(); };
+$('#pClose').onclick = () => { audio.pause(); audio.src = ''; ayaQueue = []; player.classList.remove('on'); document.body.classList.remove('playing'); clearHl(); nowMark = null; applyNow(); msClear(); };
 /* ===== عدد مرات التكرار ===== */
 function setRepeat(n) {
   repeatCount = Math.min(4, Math.max(1, n));
@@ -1586,7 +1586,7 @@ aAudio.onended = () => { if (apIdx < apList.length - 1) { apIdx++; apPlay($('#ap
 aAudio.ontimeupdate = () => { if (aAudio.duration) $('#apbarI').style.width = (aAudio.currentTime / aAudio.duration * 100).toFixed(1) + '%'; };
 $('#apPlay').onclick = () => { if (!aAudio.src) return; if (aAudio.paused) aAudio.play().catch(()=>{}); else aAudio.pause(); };
 $('#apNext').onclick = () => { if (apIdx < apList.length - 1) { apIdx++; apPlay($('#apSub').textContent); } };
-$('#apClose').onclick = () => { aAudio.pause(); aAudio.src = ''; aplayer.classList.remove('on'); document.body.classList.remove('ap-on'); };
+$('#apClose').onclick = () => { aAudio.pause(); aAudio.src = ''; aplayer.classList.remove('on'); document.body.classList.remove('ap-on'); msClear(); };
 $('#apbar').onclick = e => { if (!aAudio.duration) return; const r = e.currentTarget.getBoundingClientRect(); aAudio.currentTime = ((r.right - e.clientX) / r.width) * aAudio.duration; };
 
 /* شاشات المكتبة الصوتية: الرئيسية ← الشيخ ← السلسلة / القارئ ← السور */
@@ -1832,12 +1832,15 @@ function fmtT(s) {
   const m = Math.floor(s / 60), ss = Math.floor(s % 60);
   return m + ':' + String(ss).padStart(2, '0');
 }
+function msClear() {
+  try { if ('mediaSession' in navigator) navigator.mediaSession.metadata = null; } catch (e) {}
+}
 function msSet(kind, el) {
   if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
   try {
+    /* بلا artwork عمدًا: صورة الأيقونة تجعل النظام يوسعها كخلفية كاملة لشاشة القفل */
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: el.title, artist: el.artist, album: el.album,
-      artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }]
+      title: el.title, artist: el.artist, album: el.album
     });
     navigator.mediaSession.setActionHandler('play', () => { (kind === 'quran' ? audio : aAudio).play().catch(() => {}); });
     navigator.mediaSession.setActionHandler('pause', () => { (kind === 'quran' ? audio : aAudio).pause(); });
