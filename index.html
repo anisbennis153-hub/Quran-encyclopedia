@@ -167,7 +167,9 @@ select,input[type=text],input[type=search]{font-family:inherit;font-size:13px;pa
   background:color-mix(in srgb,var(--green) 92%,transparent);color:#f3ead2;
   border:1px solid color-mix(in srgb,var(--gold) 35%,transparent);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  box-shadow:0 16px 44px rgba(10,30,25,.36)}
+  box-shadow:0 16px 44px rgba(10,30,25,.36);
+  transition:transform .35s ease,opacity .35s ease}
+#player.pHide{transform:translateY(135%);opacity:0;pointer-events:none}
 #player.on{display:flex}
 #player .ptxt{flex:1;min-width:0}
 #player .ptxt b{display:block;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -357,7 +359,7 @@ html.night #ayaSheet .sheetHead b{color:var(--gold-2)}
 .tafTxt.unavailable{color:var(--ink-2);font-style:italic}
 
 /* ===== المشغّل الموحّد: وقت ومستوى صوت وحالات ===== */
-#pTime,#apTime{font-size:10px;opacity:.85;font-variant-numeric:tabular-nums;min-width:64px;text-align:center}
+#apTime{font-size:10px;opacity:.85;font-variant-numeric:tabular-nums;min-width:64px;text-align:center}
 #player .vol,#aplayer .vol{display:flex;align-items:center;gap:4px;flex:0 0 auto}
 #player .vol input,#aplayer .vol input{width:64px;accent-color:var(--gold)}
 #player .chip,#aplayer .chip{font-size:9px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);letter-spacing:.3px}
@@ -513,12 +515,12 @@ body.ap-on #ayaSheet{bottom:0}
   <span class="chip">تلاوة</span>
   <button class="pbtn" id="pClose" title="إغلاق" aria-label="إغلاق المشغل">✕</button>
   <button class="pbtn main" id="pPlay" title="تشغيل/إيقاف" aria-label="تشغيل أو إيقاف">▶</button>
+  <button class="pbtn" id="pPrev" title="الآية السابقة" aria-label="الآية السابقة">⟨</button>
   <button class="pbtn" id="pNext" title="الآية التالية" aria-label="الآية التالية">⟩</button>
   <button class="pbtn" id="pRepeat" title="عدد مرات تكرار الآية" aria-label="تكرار الآية">↻ <b id="repN">1</b></button>
   <button class="pbtn" id="pRangeChip" title="إلغاء تكرار النطاق" style="display:none" aria-label="نطاق التكرار مفعّل">⇔</button>
+  <button class="pbtn" id="pTafsir" title="تفسير الآية" aria-label="عرض تفسير الآية">📖</button>
   <div class="ptxt"><b id="pTitle">—</b><span id="pSub">—</span></div>
-  <span id="pTime">0:00 / 0:00</span>
-  <div class="vol"><label for="pVol" class="sr-only">مستوى الصوت</label><span aria-hidden="true">🔊</span><input id="pVol" type="range" min="0" max="100" value="100"></div>
   <button class="pbtn" id="pRate" title="السرعة" aria-label="سرعة التشغيل">1×</button>
   <div class="pbar" id="pbar"><i id="pbarI"></i></div>
 </div>
@@ -1088,6 +1090,20 @@ $('#stage').addEventListener('click', e => {
   hideAyaQuick();
   state.uiHidden ? showUI() : hideUI();
 });
+/* التمرير الجانبي: السحب لليمين = الصفحة التالية (كصفحات الكتاب العربي)، ولليسار = السابقة */
+let swX = null, swY = null;
+$('#stage').addEventListener('touchstart', e => {
+  const t = e.touches[0]; swX = t.clientX; swY = t.clientY;
+}, { passive: true });
+$('#stage').addEventListener('touchend', e => {
+  if (swX === null) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - swX, dy = t.clientY - swY;
+  swX = null;
+  if (Math.abs(dx) >= 64 && Math.abs(dy) <= 56) {
+    if (dx > 0) go(state.page + 1); else go(state.page - 1);
+  }
+}, { passive: true });
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.key === 'ArrowRight') go(state.page - 1);
@@ -1169,6 +1185,8 @@ function bsmURL() {
 }
 function playAyah(s, a, opts = {}) {
   clearTimeout(chainTimer);
+  /* الإيقاف المتبادل: التلاوة توقف دروس المكتبة الصوتية */
+  if (aplayer.classList.contains('on') || !aAudio.paused) { aAudio.pause(); aplayer.classList.remove('on'); document.body.classList.remove('ap-on'); }
   rec.s = s; rec.a = a;
   bsmActive = false;
   if (!opts.keepRep) repLeft = Math.max(0, repeatCount - 1);   // كم مرة نعيدها بعد التشغيل الحالي
@@ -1179,6 +1197,7 @@ function playAyah(s, a, opts = {}) {
   if (pageOf(s, a) !== state.page) go(pageOf(s, a));   /* الانتقال أولًا كي لا يُمحى التضليل */
   markNow(s, a);
   audio.play().catch(() => {});
+  pWake();
 }
 
 /* نطق البسملة عند بداية السورة (بصوت القارئ المختار، وتُضَلَّل كآية) */
@@ -1193,7 +1212,17 @@ function playBasmala(nextS, nextA) {
   markBasmala(nextS);
   audio.play().catch(() => { bsmActive = false; playAyah(nextS, nextA); });
 }
-function doPlay() { if (!audio.src) return; audio.play().catch(()=>{}); }
+function doPlay() { if (!audio.src) return; audio.play().catch(()=>{}); pWake(); }
+/* القارئ يختفي بعد 7 ثوانٍ ويعود بأي لمسة أو تمرير */
+let pHideT = null;
+function pWake() {
+  if (!player.classList.contains('on')) return;
+  player.classList.remove('pHide');
+  clearTimeout(pHideT);
+  pHideT = setTimeout(() => player.classList.add('pHide'), 7000);
+}
+document.addEventListener('pointerdown', pWake, true);
+document.addEventListener('scroll', pWake, true);
 audio.onplay = () => { rec.playing = true; $('#pPlay').textContent = '❚❚'; };
 audio.onpause = () => { rec.playing = false; $('#pPlay').textContent = '▶'; };
 audio.onended = () => {
@@ -1220,7 +1249,9 @@ function nextAyah() {
 }
 $('#pPlay').onclick = () => { if (audio.paused) doPlay(); else audio.pause(); };
 $('#pNext').onclick = () => nextAyah();
-$('#pClose').onclick = () => { audio.pause(); audio.src = ''; ayaQueue = []; player.classList.remove('on'); document.body.classList.remove('playing'); clearHl(); nowMark = null; applyNow(); msClear(); };
+$('#pPrev').onclick = () => prevAyah();
+$('#pTafsir').onclick = () => { if (rec && rec.s) openAyaSheet(rec.s, rec.a); };
+$('#pClose').onclick = () => { audio.pause(); audio.src = ''; ayaQueue = []; player.classList.remove('on'); player.classList.remove('pHide'); clearTimeout(pHideT); document.body.classList.remove('playing'); clearHl(); nowMark = null; applyNow(); msClear(); };
 /* ===== عدد مرات التكرار ===== */
 function setRepeat(n) {
   repeatCount = Math.min(4, Math.max(1, n));
@@ -1572,6 +1603,13 @@ function apUrl(u) { const i = u.lastIndexOf('/'); return u.slice(0, i + 1) + enc
 function apPlay(sub) {
   const it = apList[apIdx];
   if (!it) return;
+  /* الإيقاف المتبادل: الدرس يوقف تلاوة القرآن */
+  if (player.classList.contains('on') || !audio.paused) {
+    audio.pause();
+    ayaQueue = [];
+    player.classList.remove('on'); player.classList.remove('pHide'); clearTimeout(pHideT);
+    document.body.classList.remove('playing'); clearHl(); nowMark = null; applyNow(); msClear();
+  }
   aAudio.src = apUrl(it.u);
   $('#apTitle').textContent = it.t;
   $('#apSub').textContent = sub || '';
@@ -1870,7 +1908,6 @@ aAudio.addEventListener('error', () => {
   $('#apTitle').textContent = 'تعذّر تشغيل المقطع';
 });
 audio.addEventListener('timeupdate', () => {
-  $('#pTime').textContent = fmtT(audio.currentTime) + ' / ' + fmtT(audio.duration);
   if (audio.duration) $('#pbarI').style.width = (audio.currentTime / audio.duration * 100).toFixed(1) + '%';
 });
 aAudio.addEventListener('timeupdate', () => {
@@ -1882,11 +1919,10 @@ aAudio.addEventListener('timeupdate', () => {
   }, 4000);
 });
 /* الصوت */
-$('#pVol').oninput = e => { audio.volume = e.target.value / 100; store.setItem('lvol', e.target.value); };
 $('#apVol').oninput = e => { aAudio.volume = e.target.value / 100; store.setItem('lvol', e.target.value); };
 (function initVol() {
   const v = +(store.getItem('lvol') || 100);
-  $('#pVol').value = v; $('#apVol').value = v;
+  if ($('#pVol')) $('#pVol').value = v; if ($('#apVol')) $('#apVol').value = v;
   audio.volume = v / 100; try { aAudio.volume = v / 100; } catch (e) {}
 })();
 /* سرعة دروس */
