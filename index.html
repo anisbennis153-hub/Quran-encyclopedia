@@ -383,6 +383,17 @@ body.ap-on #ayaSheet{bottom:0}
 .btn.sm{padding:5px 10px;font-size:11px}
 .btn.danger{color:#a3382b;border-color:rgba(163,56,43,.35)}
 
+/* تلاوتي v2: آيات السورة + أزرار تسجيل/إيقاف/استماع/حذف */
+select.vrSura{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--paper-2);color:var(--ink);font-family:inherit;font-size:13.5px}
+.vrRecBar{display:flex;gap:8px;align-items:center;margin:10px 0 4px}
+.btn:disabled{opacity:.45;cursor:default}
+.vrAyat{max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:6px;background:var(--paper-2)}
+.vrAya{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:10px;cursor:pointer;border:1.5px solid transparent;transition:all .15s}
+.vrAya:hover{background:rgba(11,93,72,.07)}
+.vrAya.sel{border-color:var(--gold);background:rgba(200,164,74,.14)}
+.vrAN{font-size:11px;color:var(--emerald);font-weight:700;flex:0 0 auto;line-height:2.15;min-width:34px}
+.vrAT{font-size:14.5px;line-height:2.1;color:var(--ink)}
+
 @media print{#bar,#player,#search,.panel,#scrim,#cover,#index,#pnum{display:none!important}
   body{background:#fff}#stage{inset:0;padding:0}#mushaf{box-shadow:none;border:none}}
 
@@ -418,15 +429,17 @@ body.ap-on #ayaSheet{bottom:0}
 <aside class="panel" id="voiceRec" aria-label="تلاوتي بصوتي">
   <div class="panel-head"><b>🎙 تلاوتي بصوتي</b><button class="x" id="vrClose">✕</button></div>
   <div class="panel-body">
-    <p class="vrNote">تسجيلاتك محفوظة <b>على جهازك فقط</b> — تُخزَّن محليًا في متصفحك ولا تُرفع إلى أي خادم، ولا تؤثر على الموقع بأي شكل.</p>
-    <div class="vrRef" id="vrRef">المرجع: الصفحة الحالية</div>
-    <div class="vrAyat" id="vrAyat"></div>
-    <div class="rowline">
-      <button class="btn gold" id="vrRec">● ابدأ التسجيل</button>
+    <p class="vrNote">اختر السورة <b>بالاسم</b> واقرأ آياتها ثم سجّل تلاوتك — التسجيلات <b>محفوظة على جهازك فقط</b> ولا تُرفع إلى أي خادم.</p>
+    <select id="vrSura" class="vrSura" aria-label="اختر السورة"></select>
+    <div class="vrRecBar">
+      <button class="btn gold" id="vrRec">● تسجيل</button>
+      <button class="btn" id="vrStop" disabled>■ إيقاف</button>
       <span class="vrTime" id="vrTime">0:00</span>
     </div>
     <div class="vrStatus" id="vrStatus"></div>
-    <h5 style="margin:14px 0 8px">📁 تسجيلاتي</h5>
+    <div class="vrRef" id="vrRef">المرجع: —</div>
+    <div class="vrAyat" id="vrAyat"></div>
+    <h5 style="margin:14px 0 8px">📁 تسجيلاتي (على الجهاز)</h5>
     <div id="vrList"></div>
   </div>
 </aside>
@@ -1862,11 +1875,11 @@ function hideAyaQuick() {
 $('#aqPlay').onclick = () => { if (ayaQCur) { playAyah(ayaQCur.s, ayaQCur.a); hideAyaQuick(); } };
 $('#aqTafsir').onclick = () => { if (ayaQCur) { const c = ayaQCur; hideAyaQuick(); openAyaSheet(c.s, c.a); } };
 $('#aqClose').onclick = () => { hideAyaQuick(); clearHl(); };
-$('#aqVrec').onclick = () => { if (ayaQCur) { vrRefUpd(ayaQCur.s, ayaQCur.a); hideAyaQuick(); clearHl(); } vrOpen(true); };
+$('#aqVrec').onclick = () => { const c = ayaQCur; hideAyaQuick(); clearHl(); if (c) vrOpen(true, c.s, c.a); else vrOpen(true); };
 
-/* ===== تلاوتي بصوتي: تسجيل التلاوة وحفظها على الجهاز فقط (IndexedDB) — لا يُرفع أي شيء ===== */
+/* ===== تلاوتي بصوتي v2: آيات السورة + تسجيل/إيقاف/استماع/حذف — حفظ محلي على الجهاز فقط ===== */
 let vrDB = null, vrStream = null, vrMR = null, vrChunks = [], vrT0 = 0, vrTick = null, vrUrl = null;
-let vrRefS = null, vrRefA = null, vrRefPage = 1;
+let vrCurS = 1, vrCurA = null;
 function vrDb() {
   return new Promise(res => {
     if (vrDB) return res(vrDB);
@@ -1881,19 +1894,33 @@ function vrDb() {
   });
 }
 function vrFmt(ms) { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
-function vrRefUpd(s, a) {
-  const el = $('#vrRef'); if (!el) return;
-  const t = $('#vrAyat');
-  if (s && a) {
-    let name = '';
-    try { name = SURAS[s - 1][1]; } catch (e) {}
-    el.textContent = 'المرجع: سورة ' + name + ' — آية ' + a;
-    if (t) t.textContent = AYATEXT[s + ':' + a] || '';
-  } else {
-    el.textContent = 'المرجع: صفحة ' + state.page;
-    if (t) t.textContent = '';
-  }
+function suraOfPage(pg) { let s = 1; for (let i = 0; i < SURAS.length; i++) if (SURAS[i][5] <= pg) s = i + 1; return s; }
+function vrSetRef(s, a) {
+  vrCurS = s; vrCurA = (a || null);
+  let name = ''; try { name = SURAS[s - 1][1]; } catch (e) {}
+  const el = $('#vrRef');
+  if (el) el.textContent = a ? ('المرجع: سورة ' + name + ' — آية ' + a) : ('المرجع: سورة ' + name);
 }
+function vrRenderAyat() {
+  const el = $('#vrAyat'); if (!el) return;
+  const s = +$('#vrSura').value || 1;
+  const total = SURAS[s - 1][2];
+  let html = '';
+  for (let a = 1; a <= total; a++) {
+    const t = AYATEXT[s + ':' + a] || '';
+    html += '<div class="vrAya' + (vrCurA === a ? ' sel' : '') + '" data-a="' + a + '"><span class="vrAN">﴿' + a + '﴾</span><span class="vrAT">' + t + '</span></div>';
+  }
+  el.innerHTML = html || '<p class="tafSrc">لا توجد آيات.</p>';
+}
+$('#vrAyat').addEventListener('click', e => {
+  const row = e.target.closest('.vrAya'); if (!row) return;
+  $('#vrAyat').querySelectorAll('.vrAya.sel').forEach(x => x.classList.remove('sel'));
+  row.classList.add('sel');
+  vrSetRef(+$('#vrSura').value, +row.dataset.a);
+});
+$('#vrSura').innerHTML = SURAS.map((sr, i) => '<option value="' + (i + 1) + '">' + sr[1] + '</option>').join('');
+$('#vrSura').value = String(vrCurS);
+$('#vrSura').onchange = () => { vrSetRef(+$('#vrSura').value, null); vrRenderAyat(); };
 async function vrRender() {
   const db = await vrDb(); const el = $('#vrList'); if (!el) return;
   if (!db) { el.innerHTML = '<p class="tafSrc">التخزين المحلي غير متاح في هذا المتصفح.</p>'; return; }
@@ -1901,8 +1928,8 @@ async function vrRender() {
   rows.sort((x, y) => y.id - x.id);
   el.innerHTML = rows.length ? rows.map(r =>
     '<div class="vrItem"><b>' + r.label + '</b><span class="vrMeta">' + vrFmt(r.dur) + ' · ' + new Date(r.t).toLocaleDateString('ar-MA') + '</span>' +
-    '<div class="vrActs"><button class="btn sm" data-play="' + r.id + '">▶ استماع</button><button class="btn sm" data-dl="' + r.id + '">⬇ حفظ على الجهاز</button><button class="btn sm danger" data-del="' + r.id + '">🗑 حذف</button></div></div>'
-  ).join('') : '<p class="tafSrc">لا توجد تسجيلات بعد — اضغط «ابدأ التسجيل» واقرأ الآية بصوتك.</p>';
+    '<div class="vrActs"><button class="btn sm gold" data-play="' + r.id + '">▶ استماع</button><button class="btn sm danger" data-del="' + r.id + '">🗑 حذف</button><button class="btn sm" data-dl="' + r.id + '" title="حفظ ملف على الجهاز">⬇</button></div></div>'
+  ).join('') : '<p class="tafSrc">لا توجد تسجيلات بعد — اختر السورة واضغط «تسجيل».</p>';
 }
 async function vrGet(id) {
   const db = await vrDb(); if (!db) return null;
@@ -1928,24 +1955,28 @@ $('#vrList').addEventListener('click', async e => {
     setTimeout(vrRender, 120);
   }
 });
-function vrOpen(on) {
+function vrOpen(on, s, a) {
   const p = $('#voiceRec'); if (!p) return;
   p.classList.toggle('open', !!on);
-  if (on) vrRender();
+  if (on) {
+    const target = s || suraOfPage(state.page);
+    $('#vrSura').value = String(target);
+    vrSetRef(target, s ? (a || null) : null);
+    vrRenderAyat();
+    vrRender();
+  }
 }
-$('#micBtn').onclick = () => { if (ayaQCur) vrRefUpd(ayaQCur.s, ayaQCur.a); else vrRefUpd(null, null); vrOpen(true); };
+$('#micBtn').onclick = () => vrOpen(true, (ayaQCur ? ayaQCur.s : null), (ayaQCur ? ayaQCur.a : null));
 $('#vrClose').onclick = () => vrOpen(false);
 $('#uiHideBtn').onclick = () => hideUI();
+$('#vrStop').onclick = () => { if (vrMR && vrMR.state === 'recording') vrMR.stop(); };
 $('#vrRec').onclick = async () => {
-  const btn = $('#vrRec');
-  if (vrMR && vrMR.state === 'recording') { vrMR.stop(); return; }
+  const btn = $('#vrRec'), stopBtn = $('#vrStop');
+  if (vrMR && vrMR.state === 'recording') return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
     $('#vrStatus').textContent = 'التسجيل غير مدعوم في هذا المتصفح.';
     return;
   }
-  vrRefS = ayaQCur ? ayaQCur.s : (rec && rec.s ? rec.s : null);
-  vrRefA = ayaQCur ? ayaQCur.a : (rec && rec.a ? rec.a : null);
-  vrRefPage = state.page;
   try {
     vrStream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (err) {
@@ -1960,27 +1991,29 @@ $('#vrRec').onclick = async () => {
   vrMR.ondataavailable = e => { if (e.data && e.data.size) vrChunks.push(e.data); };
   vrMR.onstop = async () => {
     clearInterval(vrTick);
-    btn.classList.remove('on'); btn.textContent = '● ابدأ التسجيل';
+    btn.disabled = false; stopBtn.disabled = true;
     const dur = Date.now() - vrT0;
     (vrStream ? vrStream.getTracks() : []).forEach(t => t.stop());
     vrStream = null; vrMR = null;
     const blob = new Blob(vrChunks, { type: 'audio/webm' });
     if (!blob.size) { $('#vrStatus').textContent = 'لم يُسجَّل أي صوت.'; return; }
-    let name = '';
-    try { name = vrRefS ? SURAS[vrRefS - 1][1] : ''; } catch (e) {}
-    const label = (vrRefS && vrRefA) ? 'سورة ' + name + ' — آية ' + vrRefA : 'صفحة ' + vrRefPage;
+    let name = ''; try { name = SURAS[vrCurS - 1][1]; } catch (e) {}
+    const label = vrCurA ? ('سورة ' + name + ' — آية ' + vrCurA) : ('سورة ' + name);
     const db = await vrDb();
     if (db) {
-      await new Promise(res => { const tx = db.transaction('recs', 'readwrite'); tx.objectStore('recs').add({ blob: blob, label: label, s: vrRefS, a: vrRefA, t: Date.now(), dur: dur }); tx.oncomplete = () => res(); tx.onerror = () => res(); });
-      $('#vrStatus').textContent = 'حُفظ التسجيل على جهازك ✓';
+      await new Promise(res => { const tx = db.transaction('recs', 'readwrite'); tx.objectStore('recs').add({ blob: blob, label: label, s: vrCurS, a: vrCurA, t: Date.now(), dur: dur }); tx.oncomplete = () => res(); tx.onerror = () => res(); });
+      $('#vrStatus').textContent = 'حُفظ التسجيل على جهازك ✓ — يُشغَّل الآن';
     } else {
       $('#vrStatus').textContent = 'تعذّر الحفظ المحلي.';
     }
     vrRender();
+    if (vrUrl) URL.revokeObjectURL(vrUrl);
+    vrUrl = URL.createObjectURL(blob);
+    new Audio(vrUrl).play().catch(() => {});
   };
   vrT0 = Date.now();
   vrMR.start();
-  btn.classList.add('on'); btn.textContent = '■ إيقاف التسجيل';
+  btn.disabled = true; stopBtn.disabled = false;
   $('#vrStatus').textContent = 'جارٍ التسجيل... اقرأ الآية بصوتك.';
   $('#vrTime').textContent = '0:00';
   clearInterval(vrTick);

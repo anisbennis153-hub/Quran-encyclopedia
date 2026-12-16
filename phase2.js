@@ -697,7 +697,8 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
           <option value="surah">سورة كاملة</option><option value="range">نطاق آيات</option>
           <option value="page">صفحات</option><option value="juz">جزء</option>
         </select>
-        <input class="p2input" id="p2hS" type="number" min="1" max="114" placeholder="رقم السورة" style="flex:1;min-width:110px">
+        <select class="p2input" id="p2hSura" style="flex:1;min-width:150px"></select>
+        <input class="p2input" id="p2hS" type="number" min="1" placeholder="رقم" style="flex:1;min-width:100px;display:none">
         <input class="p2input" id="p2hA1" type="number" min="1" placeholder="من آية" style="flex:1;min-width:100px">
         <input class="p2input" id="p2hA2" type="number" min="1" placeholder="إلى آية" style="flex:1;min-width:100px">
         <input class="p2input" id="p2hDaily" type="number" min="1" value="3" placeholder="هدف يومي (آيات)" style="flex:1;min-width:120px">
@@ -822,24 +823,41 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
 
     $p('#p2hTech').querySelectorAll('[data-tech]').forEach(el => el.onclick = () => techView(el.dataset.tech));
 
+    /* اختيار السورة بالاسم (قائمة منسدلة) */
+    $p('#p2hSura').innerHTML = SURAS.map((sr, i) => `<option value="${i + 1}">${esc(sr[1])}</option>`).join('');
+    const syncHFields = () => {
+      const t = $p('#p2hType').value;
+      const isS = (t === 'surah' || t === 'range');
+      $p('#p2hSura').style.display = isS ? '' : 'none';
+      $p('#p2hS').style.display = isS ? 'none' : '';
+      $p('#p2hS').placeholder = (t === 'page') ? 'من صفحة' : 'رقم الجزء';
+      $p('#p2hA1').style.display = (t === 'surah' || t === 'juz') ? 'none' : '';
+      $p('#p2hA1').placeholder = (t === 'page') ? 'إلى صفحة (اختياري)' : 'من آية';
+      $p('#p2hA2').style.display = (t === 'range') ? '' : 'none';
+    };
+    $p('#p2hType').onchange = syncHFields;
+    syncHFields();
+
     $p('#p2hAdd').onclick = () => {
       const type = $p('#p2hType').value;
-      const s = +$p('#p2hS').value, a1 = +$p('#p2hA1').value, a2 = +$p('#p2hA2').value;
+      const isS = (type === 'surah' || type === 'range');
+      const s = isS ? +$p('#p2hSura').value : +$p('#p2hS').value;
+      const a1 = +$p('#p2hA1').value, a2 = +$p('#p2hA2').value;
       const daily = Math.max(1, +$p('#p2hDaily').value || 3);
       let title = '', pl = { id: 'pl' + Date.now(), type, daily, at: Date.now() };
       if (type === 'surah') {
-        if (!(s >= 1 && s <= 114)) return toast('أدخل رقم سورة صحيحًا (1–114)');
+        if (!(s >= 1 && s <= 114)) return toast('اختر السورة من القائمة');
         pl.s = s; title = 'سورة ' + SURAS[s - 1][1] + ' كاملة';
       } else if (type === 'range') {
-        if (!(s >= 1 && s <= 114 && a1 >= 1 && a2 >= a1)) return toast('أدخل نطاقًا صحيحًا (سورة، من آية، إلى آية)');
+        if (!(s >= 1 && s <= 114 && a1 >= 1 && a2 >= a1)) return toast('اختر السورة وحدد نطاقًا صحيحًا (من آية، إلى آية)');
         pl.s = s; pl.a1 = a1; pl.a2 = Math.min(a2, SURAS[s - 1][2]);
         title = `سورة ${SURAS[s - 1][1]} — من ${toArN(a1)} إلى ${toArN(pl.a2)}`;
       } else if (type === 'page') {
-        if (!(s >= 1 && s <= 604)) return toast('أدخل رقم صفحة صحيح (1–604) في حقل رقم السورة');
+        if (!(s >= 1 && s <= 604)) return toast('أدخل رقم صفحة صحيح (1–604)');
         pl.page1 = s; pl.page2 = a1 >= 1 && a1 >= s ? Math.min(a1, 604) : s;
         title = `صفحة ${toArN(pl.page1)}${pl.page2 !== pl.page1 ? ' إلى ' + toArN(pl.page2) : ''}`;
       } else if (type === 'juz') {
-        if (!(s >= 1 && s <= 30)) return toast('أدخل رقم جزء صحيح (1–30) في حقل رقم السورة');
+        if (!(s >= 1 && s <= 30)) return toast('أدخل رقم جزء صحيح (1–30)');
         pl.juz = s; title = 'الجزء ' + toArN(s);
       }
       const hh = hifz();
@@ -871,7 +889,7 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
             ${h.plans.map(pl => `<option value="${pl.id}">خطة: ${esc(pl.title)}</option>`).join('')}
             <option value="custom">نطاق مخصص…</option>
           </select>
-          <input class="p2input" id="p2tS" type="number" min="1" max="114" placeholder="رقم السورة" style="flex:1;min-width:110px;display:none">
+          <select class="p2input" id="p2tSura" style="flex:1;min-width:150px;display:none"></select>
           <input class="p2input" id="p2tA1" type="number" min="1" placeholder="من آية" style="flex:1;min-width:100px;display:none">
           <input class="p2input" id="p2tA2" type="number" min="1" placeholder="إلى آية" style="flex:1;min-width:100px;display:none">
           <button class="p2btn gold" id="p2tGo">▶ ابدأ</button>
@@ -880,9 +898,10 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
       <div class="p2card" id="p2tStage" style="margin-top:12px"></div>`;
     $p('#p2tBack').onclick = () => P.open('hifz');
     const sel = $p('#p2tSrc');
+    $p('#p2tSura').innerHTML = SURAS.map((sr, i) => `<option value="${i + 1}">${esc(sr[1])}</option>`).join('');
     const toggleCustom = () => {
       const c = sel.value === 'custom';
-      ['#p2tS', '#p2tA1', '#p2tA2'].forEach(k => { $p(k).style.display = c ? '' : 'none'; });
+      ['#p2tSura', '#p2tA1', '#p2tA2'].forEach(k => { $p(k).style.display = c ? '' : 'none'; });
     };
     sel.onchange = toggleCustom;
     toggleCustom();
@@ -893,8 +912,8 @@ align-items:center;justify-content:center;text-align:center;padding:24px;font-si
         ayahs = Object.entries(hh.rev).filter(([k, v]) => v.due <= P.today() && hh.marks[k] === 'memo')
           .map(([k]) => k.split(':').map(Number));
       } else if (sel.value === 'custom') {
-        const s2 = +$p('#p2tS').value, a1 = +$p('#p2tA1').value, a2 = +$p('#p2tA2').value;
-        if (!(s2 >= 1 && s2 <= 114 && a1 >= 1 && a2 >= a1)) return toast('أدخل نطاقًا صحيحًا (سورة، من آية، إلى آية)');
+        const s2 = +$p('#p2tSura').value, a1 = +$p('#p2tA1').value, a2 = +$p('#p2tA2').value;
+        if (!(s2 >= 1 && s2 <= 114 && a1 >= 1 && a2 >= a1)) return toast('اختر السورة وحدد نطاقًا صحيحًا (من آية، إلى آية)');
         const end = Math.min(a2, SURAS[s2 - 1][2], a1 + 59);
         for (let a = a1; a <= end; a++) ayahs.push([s2, a]);
       } else {
