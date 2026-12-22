@@ -1,5 +1,5 @@
 /* عامل الخدمة: يجعل المصحف يعمل دون إنترنت بعد أول زيارة */
-const CACHE = 'mushaf-v8';
+const CACHE = 'mushaf-v9';
 /* نواة خفيفة فقط — تسجيل سريع وناجح حتى على شبكات المحمول الضعيفة */
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './phase2.js',
               './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
