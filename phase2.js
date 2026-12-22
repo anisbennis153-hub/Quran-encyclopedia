@@ -159,32 +159,7 @@ padding:30px 22px;text-align:center;line-height:2.2;margin:18px 0}
 
   /* ---------- حقن التنقل في الرئيسية والقائمة ---------- */
   function injectNav() {
-    const hero = $p('.homeHero');
-    if (hero && !$p('.p2nav')) {
-      hero.insertAdjacentHTML('beforeend', `<nav class="p2nav" aria-label="التنقل الرئيسي">
-        <button data-p2="mushaf">📖 القرآن الكريم</button>
-        ${FEATURES.courses ? '<button data-p2="courses">🎓 الأكاديمية</button>' : ''}
-        <button data-p2="scholars">🕌 العلماء والدروس</button>
-        <button data-p2="hifz">💚 حفظ القرآن</button>
-        <button data-p2="quiz">📝 الاختبارات</button>
-        <button data-p2="azkar">📿 الأذكار</button>
-        <button data-p2="profile">👤 حسابي</button>
-      </nav>`);
-      $p('.p2nav').onclick = e => {
-        const b = e.target.closest('button[data-p2]'); if (!b) return;
-        const v = b.dataset.p2;
-        if (v === 'mushaf') { hideCover(); showUI(); scheduleLayout(); } else p2open(v);
-      };
-    }
-    const qg = $p('#quickGrid');
-    if (qg && !qg.dataset.p2) {
-      qg.dataset.p2 = '1';
-      qg.insertAdjacentHTML('beforeend', `
-        ${FEATURES.courses ? '<button class="hBtn" onclick="p2.open(\'courses\')">🎓 الدورات</button>' : ''}
-        <button class="hBtn" onclick="p2.open('hifz')">💚 الحفظ</button>
-        <button class="hBtn" onclick="p2.open('quiz')">📝 الاختبارات</button>
-        <button class="hBtn" onclick="p2.open('profile')">👤 حسابي</button>`);
-    }
+    /* أُزيل التكرار: القائمة الرئيسية الموحّدة في homeQuick (أيقونات واضحة + صفحة لكل خيار) */
     const sheetBody = $p('#sheet .panel-body');
     if (sheetBody && !sheetBody.dataset.p2) {
       sheetBody.dataset.p2 = '1';

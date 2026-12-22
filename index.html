@@ -557,7 +557,8 @@ select.vrSura{width:100%;padding:11px 13px;border-radius:12px;border:1px solid v
         • الإذاعات: mp3quran/qurango · إذاعة القرآن الكريم السعودية (radiojar) — بث مباشر.<br>
         • تسجيلات الشيخ عبد المنعم الطوخي: شبكة تلاوة (tilawah.net) — 214 تسجيلًا من مصدر واحد.<br>
         • الدروس الصوتية: أرشيف الإنترنت (archive.org) — كل حلقة معروضة بمصدرها الأصلي.<br>
-        • مواقيت الصلاة: Aladhan.com (تُجلب بموافقة المستخدم فقط).<br>
+        • مواقيت الصلاة: Aladhan.com (تُجلب بموافقة المستخدم فقط) — ومنبّه الأذان بصوت الأذان: islamcan.com.<br>
+        • اتجاه القبلة: يُحسب محليًا من إحداثياتك وإحداثيات الكعبة المشرفة (21.4225° شمالًا، 39.8262° شرقًا) — موقعك لا يغادر جهازك.<br>
         <b>لا نُغيّر نص القرآن ولا ننسب قولًا لأحد دون مصدره.</b>
       </div>
     </div>
@@ -2737,19 +2738,43 @@ function homeRecentBooks() {
   el.querySelectorAll('[data-b]').forEach(x => x.onclick = () => { hideCover(); $('#openLibrary').click(); setTimeout(() => openBook(x.dataset.b), 260); });
 }
 function homeQuick() {
-  const items = [
-    ['📖', 'المصحف', () => hideCover()],
-    ['📚', 'التفسير', () => { hideCover(); $('#tafsirFab').click(); }],
-    ['🎧', 'الصوتيات', () => { hideCover(); openAudioLib(); }],
-    ['📚', 'المكتبة', () => { hideCover(); $('#openLibrary').click(); }],
-    ['🕌', 'الأذكار', () => { hideCover(); $('#openLibrary').click(); setTimeout(() => openBook('hisn'), 260); }],
-    ['🔁', 'الحفظ والتكرار', () => { hideCover(); openSheet(true); }],
-    ['🌙', 'الوضع الليلي', () => $('#nightBtn').click()],
-    ['⬇', 'تثبيت التطبيق', () => $('#installBtn').click()]
+  const groups = [
+    ['القرآن', [
+      ['📖', 'المصحف الشريف', 'القراءة والتلاوة', () => hideCover()],
+      ['📙', 'التفسير', 'تفسير الآيات', () => { hideCover(); $('#tafsirFab').click(); }],
+      ['🎯', 'الحفظ والمراجعة', 'مركز الحفظ والخطة', () => { hideCover(); p2.open('hifz'); }]
+    ]],
+    ['الصوتيات والمكتبة', [
+      ['🎧', 'التلاوات', 'المكتبة الصوتية والقرّاء', () => { hideCover(); openAudioLib(); }],
+      ['🎙', 'تلاوتي بصوتي', 'سجّل تلاوتك وقارنها', () => { hideCover(); vrOpen(true); }],
+      ['📚', 'المكتبة', 'تفاسير وكتب ومصادر', () => { hideCover(); $('#openLibrary').click(); }]
+    ]],
+    ['العبادة', [
+      ['🕋', 'القبلة', 'اتجاه الكعبة من موقعك', () => { hideCover(); openQiblaPage(); }],
+      ['🕌', 'المواقيت والمنبّه', 'المواقيت + أذان المنبّه', () => { hideCover(); openAdhanPage(); }],
+      ['📿', 'الأذكار', 'الصباح والمساء والعبادات', () => { hideCover(); p2.open('azkar'); }]
+    ]],
+    ['الحساب والإعدادات', [
+      ['👤', 'حسابي', 'إحصاءاتي وإعداداتي', () => { hideCover(); p2.open('profile'); }],
+      ['⚙️', 'الإعدادات', 'القارئ والعرض والمصادر', () => { hideCover(); openSheet(true); }]
+    ]],
+    ['المزيد', [
+      ['📝', 'الاختبارات', 'اختبر حفظك', () => { hideCover(); p2.open('quiz'); }],
+      ['🖋', 'العلماء والدروس', 'دروس مصوّرة موثقة', () => { hideCover(); p2.open('scholars'); }],
+      ['🌙', 'الوضع الليلي', 'تبديل المظهر', () => $('#nightBtn').click()],
+      ['⬇', 'تثبيت التطبيق', 'على جهازك', () => $('#installBtn').click()]
+    ]]
   ];
-  $('#quickGrid').innerHTML = items.map((it, i) =>
-    `<button class="quick" data-q="${i}" aria-label="${it[1]}"><span class="ic">${it[0]}</span><span class="lb">${it[1]}</span></button>`).join('');
-  $('#quickGrid').querySelectorAll('[data-q]').forEach(b => b.onclick = () => items[+b.dataset.q][2]());
+  const flat = [];
+  $('#quickGrid').innerHTML = groups.map(([g, items]) => {
+    const cards = items.map(it => {
+      flat.push(it);
+      const i = flat.length - 1;
+      return '<button class="quick q2" data-q="' + i + '" aria-label="' + it[1] + '"><span class="ic2">' + it[0] + '</span><span class="lb">' + it[1] + '</span><span class="sub">' + it[2] + '</span></button>';
+    }).join('');
+    return '<div class="q2grp"><h4 class="q2t">' + g + '</h4><div class="q2cards">' + cards + '</div></div>';
+  }).join('');
+  $('#quickGrid').querySelectorAll('[data-q]').forEach(b => b.onclick = () => flat[+b.dataset.q][3]());
 }
 $('#prayerBtn').onclick = () => {
   const note = $('#prayerNote');
@@ -2896,5 +2921,331 @@ $('#nightBtn').setAttribute('aria-label', 'الوضع الليلي');
   }
 })();
 </script>
-</body>
-</html>
+<!-- ===== القبلة + المنبّه + قائمة v2 ===== -->
+<style>
+#quickGrid{display:block}
+.q2grp{margin:15px 0 2px}
+.q2t{margin:0 0 10px;font-size:12.5px;color:var(--green);letter-spacing:.2px}
+html.night .q2t{color:var(--gold-2)}
+.q2cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+.quick.q2{display:flex;flex-direction:column;align-items:center;gap:5px;padding:16px 10px;border-radius:16px;border:1px solid var(--line);background:var(--paper-2);cursor:pointer;font-family:inherit;transition:all var(--tr);text-align:center}
+.quick.q2:hover{border-color:color-mix(in srgb,var(--gold) 60%,transparent);transform:translateY(-2px)}
+.quick.q2 .ic2{font-size:30px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.13))}
+.quick.q2 .lb{font-size:12.5px;font-weight:700;color:var(--ink)}
+.quick.q2 .sub{font-size:10.5px;color:var(--ink-2);line-height:1.6}
+.pg{position:fixed;inset:0;z-index:600;background:var(--paper-2);display:none;flex-direction:column;overflow:auto}
+.pg.open{display:flex}
+.pg-head{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--emerald);color:#f6efdd;z-index:2}
+.pg-head b{font-size:15px}
+.pg-head .x{margin-inline-start:auto;background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:10px;padding:8px 13px;font-size:13px;cursor:pointer;font-family:inherit}
+.pg-body{padding:16px;max-width:720px;width:100%;margin:0 auto}
+.pg-card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:15px 16px;margin-bottom:12px}
+.pg-card h3{margin:0 0 9px;font-size:13.5px;color:var(--green)}
+html.night .pg-card h3{color:var(--gold-2)}
+.pg-note{font-size:11px;color:var(--ink-2);line-height:1.9;margin-top:8px}
+.pg-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:9px}
+.pg-btn{padding:10px 15px;border-radius:12px;border:1px solid var(--line);background:var(--paper-2);color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}
+.pg-btn.gold{background:linear-gradient(135deg,var(--emerald),var(--emerald-2));color:#f6efdd;border-color:transparent}
+.pg-inp{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:12.5px;width:125px;font-family:inherit}
+.qcomp{position:relative;width:min(270px,72vw);height:min(270px,72vw);margin:14px auto;border-radius:50%;border:3px solid var(--gold);background:radial-gradient(circle at 50% 38%, var(--paper) 0%, var(--paper-2) 78%);box-shadow:inset 0 0 26px rgba(0,0,0,.07)}
+.qcomp .mark{position:absolute;left:50%;top:50%;font-size:11.5px;font-weight:800;color:var(--ink-2)}
+.qneedle{position:absolute;left:50%;top:50%;width:6px;height:38%;margin-left:-3px;margin-top:-38%;transform-origin:50% 100%;transform:rotate(0deg);border-radius:6px;background:linear-gradient(180deg,#c0392b 0%,#c0392b 52%,var(--ink) 52%)}
+.qneedle::after{content:'🕋';position:absolute;top:-32px;left:50%;transform:translateX(-50%);font-size:23px}
+.qhub{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--gold);border:2px solid #fff}
+.qbig{text-align:center;font-size:20px;font-weight:900;color:var(--emerald);letter-spacing:.5px}
+html.night .qbig{color:var(--gold-2)}
+.qsub{text-align:center;font-size:12px;color:var(--ink-2);margin-top:5px}
+.adGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px}
+.adCell{border:1px solid var(--line);border-radius:13px;padding:11px 8px;text-align:center;background:var(--paper-2)}
+.adCell b{display:block;font-size:12px;color:var(--ink)}
+.adCell i{display:block;font-style:normal;font-size:16px;font-weight:800;color:var(--emerald);margin-top:4px}
+html.night .adCell i{color:var(--gold-2)}
+.adCell .tg{margin-top:7px;font-size:10.5px;padding:5px 8px;border-radius:9px;border:1px solid var(--line);cursor:pointer;background:var(--paper);font-family:inherit;color:var(--ink)}
+.adCell .tg.on{background:linear-gradient(135deg,var(--emerald),var(--emerald-2));color:#f6efdd;border-color:transparent}
+</style>
+<div class="pg" id="qiblaPage" role="dialog" aria-label="اتجاه القبلة">
+  <div class="pg-head"><b>🕋 اتجاه القبلة</b><button class="x" id="qiblaClose">✕ رجوع</button></div>
+  <div class="pg-body">
+    <div class="pg-card">
+      <h3>📍 موقعك</h3>
+      <div class="pg-row">
+        <button class="pg-btn gold" id="qiblaGps">تحديد موقعي (GPS)</button>
+        <span style="font-size:11px;color:var(--ink-2)">أو أدخل الإحداثيات يدويًا:</span>
+      </div>
+      <div class="pg-row">
+        <input class="pg-inp" id="qLat" type="number" step="any" placeholder="خط العرض" aria-label="خط العرض">
+        <input class="pg-inp" id="qLng" type="number" step="any" placeholder="خط الطول" aria-label="خط الطول">
+        <button class="pg-btn" id="qCalc">حساب الاتجاه</button>
+      </div>
+      <div class="pg-note" id="qStatus">الافتراضي: الدار البيضاء (33.5731, -7.5898) — غيّره إلى موقعك.</div>
+    </div>
+    <div class="pg-card">
+      <h3>🧭 البوصلة</h3>
+      <div class="qcomp" id="qComp">
+        <div class="mark" style="top:7%;transform:translate(-50%,-50%)">ش</div>
+        <div class="mark" style="left:93%;transform:translate(-50%,-50%)">ق</div>
+        <div class="mark" style="top:93%;transform:translate(-50%,-50%)">ج</div>
+        <div class="mark" style="left:7%;transform:translate(-50%,-50%)">غ</div>
+        <div class="qneedle" id="qNeedle"></div>
+        <div class="qhub"></div>
+      </div>
+      <div class="qbig" id="qBearing">—</div>
+      <div class="qsub" id="qDist">—</div>
+      <div class="pg-row" style="justify-content:center">
+        <button class="pg-btn" id="qOrient">📡 تفعيل بوصلة الجهاز</button>
+      </div>
+    </div>
+    <div class="pg-card">
+      <h3>ℹ️ كيف يُحسب الاتجاه؟</h3>
+      <div class="pg-note">يُحسب اتجاه القبلة محليًا في جهازك بمعادلة الزاوية العظمى بين إحداثياتك وإحداثيات الكعبة المشرفة (21.4225° شمالًا، 39.8262° شرقًا) — موقعك لا يُرسل إلى أي خادم. الدرجة معروضة من الشمال باتجاه عقارب الساعة؛ مع بوصلة الجهاز تُحسب نسبةً إلى اتجاه جهازك. مرجع المسافة: نصف قطر الأرض 6371 كم.</div>
+    </div>
+  </div>
+</div>
+<div class="pg" id="adhanPage" role="dialog" aria-label="مواقيت الصلاة والمنبّه">
+  <div class="pg-head"><b>🕌 مواقيت الصلاة والمنبّه</b><button class="x" id="adhanClose">✕ رجوع</button></div>
+  <div class="pg-body">
+    <div class="pg-card">
+      <h3>🕐 مواقيت اليوم</h3>
+      <div class="adGrid" id="adTimes"><div style="grid-column:1/-1;font-size:11.5px;color:var(--ink-2)">لم تُحمَّل المواقيت بعد.</div></div>
+      <div class="pg-row">
+        <button class="pg-btn gold" id="adRefresh">جلب مواقيت اليوم (بموقعي)</button>
+      </div>
+      <div class="pg-note" id="adStatus">المصدر: Aladhan.com — طريقة رابطة العالم الإسلامي (method=3) · أرقام استرشادية.</div>
+    </div>
+    <div class="pg-card">
+      <h3>🔔 منبّه الأذان</h3>
+      <div class="pg-row">
+        <button class="pg-btn gold" id="adMaster">المنبّه: مُفعّل</button>
+        <button class="pg-btn" id="adNotif">🔔 تفعيل إشعارات النظام</button>
+        <button class="pg-btn" id="adTest">▶ تجربة الأذان</button>
+        <button class="pg-btn" id="adStop">■ إيقاف الأذان</button>
+      </div>
+      <div class="pg-note">عند دخول كل وقت صلاة يُشغَّل صوت الأذان ويظهر تنبيه. المنبّه يعمل ما دام الموقع (أو التطبيق المثبَّت) مفتوحًا — وإشعارات النظام تعمل عند السماح بها، ودقة التوقيت المرجعية لمصدر المواقيت.</div>
+    </div>
+    <div class="pg-card">
+      <h3>📖 المصدر</h3>
+      <div class="pg-note">مواقيت الصلاة: Aladhan.com (تُجلب بموافقة المستخدم فقط) · صوت الأذان: islamcan.com · الإحداثيات تُحفظ على جهازك فقط (مفتاحا lGeo وlPTimes) ولا تُرسل إلى أي خادم.</div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const KA = { lat: 21.4225, lng: 39.8262 };
+  const toast = (typeof window.toast === 'function') ? window.toast : function () {};
+  function qiblaBearing(lat, lng) {
+    const f1 = lat * Math.PI / 180, f2 = KA.lat * Math.PI / 180, dl = (KA.lng - lng) * Math.PI / 180;
+    const y = Math.sin(dl), x = Math.cos(f1) * Math.tan(f2) - Math.sin(f1) * Math.cos(dl);
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+  function qiblaDistance(lat, lng) {
+    const R = 6371, f1 = lat * Math.PI / 180, f2 = KA.lat * Math.PI / 180;
+    const df = (KA.lat - lat) * Math.PI / 180, dl = (KA.lng - lng) * Math.PI / 180;
+    const a = Math.sin(df / 2) ** 2 + Math.cos(f1) * Math.cos(f2) * Math.sin(dl / 2) ** 2;
+    return Math.round(2 * R * Math.asin(Math.sqrt(a)));
+  }
+  window.__qiblaBearing = qiblaBearing;
+  window.__qiblaDistance = qiblaDistance;
+
+  function getGeo() { try { return JSON.parse(store.getItem('lGeo') || 'null'); } catch (e) { return null; } }
+  function setGeo(lat, lng) { store.setItem('lGeo', JSON.stringify({ lat: lat, lng: lng })); }
+  let qB = 0;
+  function renderQibla() {
+    const lat = parseFloat($('#qLat').value), lng = parseFloat($('#qLng').value);
+    if (isNaN(lat) || isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      $('#qStatus').textContent = 'أدخل إحداثيات صحيحة (خط العرض ±90، خط الطول ±180).';
+      return;
+    }
+    setGeo(lat, lng);
+    const b = qiblaBearing(lat, lng), d = qiblaDistance(lat, lng);
+    qB = b;
+    $('#qBearing').textContent = 'اتجاه القبلة: ' + b.toFixed(1) + '° من الشمال';
+    $('#qDist').textContent = 'المسافة إلى الكعبة المشرفة ≈ ' + d.toLocaleString('en-US') + ' كم';
+    $('#qNeedle').style.transform = 'rotate(' + b + 'deg)';
+    $('#qStatus').textContent = 'محسوب من: (' + lat.toFixed(4) + ', ' + lng.toFixed(4) + ') — محليًا في جهازك.';
+  }
+  window.__qiblaRender = renderQibla;
+  function openQiblaPage() {
+    $('#qiblaPage').classList.add('open');
+    const g = getGeo();
+    $('#qLat').value = g ? g.lat : 33.5731;
+    $('#qLng').value = g ? g.lng : -7.5898;
+    renderQibla();
+  }
+  window.openQiblaPage = openQiblaPage;
+  $('#qiblaClose').onclick = () => $('#qiblaPage').classList.remove('open');
+  $('#qCalc').onclick = renderQibla;
+  $('#qiblaGps').onclick = () => {
+    if (!navigator.geolocation) { $('#qStatus').textContent = 'المتصفح لا يدعم تحديد الموقع — أدخل الإحداثيات يدويًا.'; return; }
+    $('#qStatus').textContent = 'جارٍ تحديد الموقع… (يحتاج إذنًا منك)';
+    navigator.geolocation.getCurrentPosition(p => {
+      $('#qLat').value = p.coords.latitude.toFixed(6);
+      $('#qLng').value = p.coords.longitude.toFixed(6);
+      renderQibla();
+    }, () => { $('#qStatus').textContent = 'لم يُسمح بالوصول إلى الموقع — أدخل الإحداثيات يدويًا.'; }, { timeout: 15000, maximumAge: 600000 });
+  };
+  function onOrient(e) {
+    let h = null;
+    if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
+    else if (e.absolute && typeof e.alpha === 'number') h = (360 - e.alpha) % 360;
+    if (h == null) return;
+    $('#qNeedle').style.transform = 'rotate(' + (qB - h) + 'deg)';
+  }
+  $('#qOrient').onclick = async () => {
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
+        const r = await DeviceOrientationEvent.requestPermission();
+        if (r !== 'granted') { $('#qStatus').textContent = 'لم يُسمح ببوصلة الجهاز.'; return; }
+      }
+      window.addEventListener('deviceorientationabsolute', onOrient, true);
+      window.addEventListener('deviceorientation', onOrient, true);
+      $('#qStatus').textContent = 'بوصلة الجهاز مُفعّلة — أبقِ الجهاز أفقيًا وابعده عن المعادن.';
+    } catch (e) { $('#qStatus').textContent = 'تعذّر تفعيل بوصلة الجهاز — استخدم الدرجة الرقمية.'; }
+  };
+
+  /* ===== منبّه الأذان ===== */
+  const PRAYERS = [['Fajr', 'الفجر'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']];
+  const ALL_PRAYERS = [['Fajr', 'الفجر'], ['Sunrise', 'الشروق'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']];
+  function adState() {
+    let s = {};
+    try { s = JSON.parse(store.getItem('lAdhan') || '{}'); } catch (e) {}
+    if (!s.per) s.per = { Fajr: 1, Dhuhr: 1, Asr: 1, Maghrib: 1, Isha: 1 };
+    if (s.on === undefined) s.on = true;
+    return s;
+  }
+  function adSave(s) { store.setItem('lAdhan', JSON.stringify(s)); }
+  window.__adhanState = adState;
+  let adhanAudio = null;
+  function playAdhan() {
+    try {
+      if (adhanAudio) { try { adhanAudio.pause(); } catch (e) {} }
+      adhanAudio = new Audio('adhan.mp3');
+      window.__adhanAudio = adhanAudio;
+      window.__adhanStarted = true;
+      const pr = adhanAudio.play();
+      if (pr && pr.catch) pr.catch(() => {});
+    } catch (e) {}
+    toast('🔔 حان الآن وقت الصلاة — أذان المنبّه');
+  }
+  function stopAdhan() {
+    if (adhanAudio) { try { adhanAudio.pause(); adhanAudio.currentTime = 0; } catch (e) {} }
+    window.__adhanStarted = false;
+  }
+  function notifyPrayer(name, t) {
+    if ((typeof Notification !== 'undefined') && Notification.permission === 'granted') {
+      try { new Notification('🕌 حان الآن وقت صلاة ' + name, { body: 'الوقت: ' + t + ' — مواقيت استرشادية من Aladhan.com' }); } catch (e) {}
+    }
+  }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function todayKey() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function addMin(hm, m) {
+    const parts = hm.split(':');
+    const total = (+parts[0]) * 60 + (+parts[1]) + m;
+    return pad(Math.floor(total / 60) % 24) + ':' + pad(total % 60);
+  }
+  function adhanCheck() {
+    const st = adState();
+    if (!st.on) return false;
+    let pt = null;
+    try { pt = JSON.parse(store.getItem('lPTimes') || 'null'); } catch (e) {}
+    if (!pt || pt.date !== todayKey() || !pt.t) return false;
+    const now = new Date(), hm = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    for (const pr of PRAYERS) {
+      const k = pr[0], n = pr[1];
+      const t = (pt.t[k] || '').slice(0, 5);
+      if (!t || !st.per[k]) continue;
+      const key = pt.date + '_' + k;
+      if (st.fired === key) continue;
+      if (hm >= t && hm <= addMin(t, 10)) {
+        st.fired = key; adSave(st);
+        playAdhan();
+        notifyPrayer(n, t);
+        renderAdhan();
+        return true;
+      }
+    }
+    return false;
+  }
+  window.__adhanCheck = adhanCheck;
+  window.__adhanPlay = playAdhan;
+  window.__adhanStop = stopAdhan;
+  setInterval(adhanCheck, 25000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) adhanCheck(); });
+
+  async function fetchTimes(lat, lng, silent) {
+    const note = $('#adStatus');
+    if (!silent) note.textContent = 'جارٍ جلب المواقيت من Aladhan.com…';
+    try {
+      const d = new Date();
+      const ds = d.getDate() + '-' + (d.getMonth() + 1) + '-' + d.getFullYear();
+      const r = await fetch('https://api.aladhan.com/v1/timings/' + ds + '?latitude=' + lat + '&longitude=' + lng + '&method=3');
+      const j = await r.json();
+      const t = j && j.data && j.data.timings;
+      if (!t) throw new Error('bad');
+      const slim = {};
+      ALL_PRAYERS.forEach(function (pr) { slim[pr[0]] = String(t[pr[0]]).slice(0, 5); });
+      store.setItem('lPTimes', JSON.stringify({ date: todayKey(), lat: lat, lng: lng, t: slim }));
+      note.textContent = 'المصدر: Aladhan.com — طريقة رابطة العالم الإسلامي · أرقام استرشادية.';
+      renderAdhan();
+      return true;
+    } catch (e) {
+      note.textContent = 'تعذّر جلب المواقيت من المصدر — لن تُعرض أرقام غير موثوقة.';
+      return false;
+    }
+  }
+  function renderAdhan() {
+    let pt = null;
+    try { pt = JSON.parse(store.getItem('lPTimes') || 'null'); } catch (e) {}
+    const st = adState();
+    const box = $('#adTimes');
+    if (!pt || pt.date !== todayKey() || !pt.t) {
+      box.innerHTML = '<div style="grid-column:1/-1;font-size:11.5px;color:var(--ink-2)">لم تُحمَّل مواقيت اليوم بعد — اضغط «جلب مواقيت اليوم».</div>';
+    } else {
+      box.innerHTML = ALL_PRAYERS.map(function (pr) {
+        const k = pr[0], n = pr[1];
+        const on = st.per[k] !== undefined ? !!st.per[k] : true;
+        const hasTg = PRAYERS.some(p2 => p2[0] === k);
+        return '<div class="adCell"><b>' + n + '</b><i>' + pt.t[k] + '</i>' +
+          (hasTg ? '<button class="tg ' + (on ? 'on' : '') + '" data-ad="' + k + '">' + (on ? '🔔 المنبّه مفعّل' : '🔕 المنبّه متوقف') + '</button>' : '<div class="tg" style="opacity:.55">الشروق</div>') +
+          '</div>';
+      }).join('');
+      box.querySelectorAll('[data-ad]').forEach(b => b.onclick = () => {
+        const s2 = adState();
+        s2.per[b.dataset.ad] = s2.per[b.dataset.ad] ? 0 : 1;
+        adSave(s2); renderAdhan();
+      });
+    }
+    $('#adMaster').textContent = 'المنبّه: ' + (st.on ? 'مُفعّل' : 'متوقف');
+    $('#adMaster').classList.toggle('gold', !!st.on);
+  }
+  function openAdhanPage() {
+    $('#adhanPage').classList.add('open');
+    renderAdhan();
+    const g = getGeo() || { lat: 33.5731, lng: -7.5898 };
+    fetchTimes(g.lat, g.lng, true);
+  }
+  window.openAdhanPage = openAdhanPage;
+  $('#adhanClose').onclick = () => $('#adhanPage').classList.remove('open');
+  $('#adRefresh').onclick = () => {
+    const g = getGeo() || { lat: 33.5731, lng: -7.5898 };
+    setGeo(g.lat, g.lng);
+    fetchTimes(g.lat, g.lng, false);
+  };
+  $('#adMaster').onclick = () => {
+    const s = adState(); s.on = !s.on; adSave(s); renderAdhan();
+    if (s.on) { adhanCheck(); toast('المنبّه مُفعّل — سيُشغّل الأذان عند دخول كل وقت.'); }
+    else toast('المنبّه متوقف.');
+  };
+  $('#adNotif').onclick = async () => {
+    if (typeof Notification === 'undefined') { toast('المتصفح لا يدعم إشعارات النظام — سيعمل التنبيه داخل التطبيق.'); return; }
+    try {
+      const p = await Notification.requestPermission();
+      toast(p === 'granted' ? 'الإشعارات مُفعّلة ✓' : 'لم يُسمح بالإشعارات — التنبيه داخل التطبيق فقط.');
+    } catch (e) { toast('تعذّر طلب إذن الإشعارات.'); }
+  };
+  $('#adTest').onclick = () => { playAdhan(); };
+  $('#adStop').onclick = () => { stopAdhan(); toast('توقّف الأذان.'); };
+})();
+</script>
+</body></html>
