@@ -1922,19 +1922,31 @@ function audRender() {
   if (!v || !LIB._audio) return;
   const A = LIB._audio;
   if (v.k === 'home') {
+    const cur = window.__riw || 'all';
+    const rws = ['all'];
+    A.reciters.forEach(r => { if (rws.indexOf(r.riw) < 0) rws.push(r.riw); });
+    if (rws.indexOf('حفص عن عاصم') < 0) rws.push('حفص عن عاصم');
+    const recCards = A.reciters.filter(r => cur === 'all' || r.riw === cur);
+    const showT = (cur === 'all' || cur === 'حفص عن عاصم');
+    const showSch = (cur === 'all');
     B.innerHTML =
-      '<div class="aud-sec">🕌 شيوخ المكتبة — دروس دينية</div><div class="aud-grid">' +
+      '<div class="qFilter"><b>الروايات:</b> <select id="riwSel" aria-label="فلتر الروايات">' +
+      rws.map(k => '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + (k === 'all' ? 'كل الروايات' : k) + '</option>').join('') +
+      '</select><span class="qFCount">عدد المواد: ' + (recCards.length * 114 + (showT ? TOUKHY.length : 0)) + '</span></div>' +
+      (showSch ? '<div class="aud-sec">🕌 شيوخ المكتبة — دروس دينية</div><div class="aud-grid">' +
       A.scholars.map(s => `<div class="aud-card" data-s="${s.id}">
         <div class="nm">${s.n}</div>
         <div><span class="tag">${s.r}</span><span class="tag">${s.series.length} سلاسل</span><span class="tag">${s.series.reduce((a,x)=>a+x.eps.length,0)} حلقة</span></div>
-        <div class="sub">${s.b}</div></div>`).join('') +
-      '</div><div class="aud-sec">🎧 قرّاء من المغرب — التلاوات</div><div class="aud-grid">' +
-      A.reciters.map(r => `<div class="aud-card" data-r="${r.id}">
+        <div class="sub">${s.b}</div></div>`).join('') + '</div>' : '') +
+      (recCards.length ? '<div class="aud-sec">🎧 قرّاء من المغرب — التلاوات</div><div class="aud-grid">' +
+      recCards.map(r => `<div class="aud-card" data-r="${r.id}">
         <div class="nm">${r.n}</div>
-        <div><span class="tag">${r.r}</span><span class="tag">${r.riw}</span><span class="tag">المصحف كاملًا</span></div>
-        <div class="sub">تلاوة السور كاملة بصوت القارئ المغربي</div></div>`).join('') + '</div>' +
-      '<div class="aud-sec">🕋 تلاوات نادرة — عبد المنعم الطوخي</div><div class="aud-grid">' +
-      '<div class="aud-card" data-t="1"><div class="nm">عبد المنعم الطوخي</div><div><span class="tag">تلاوات نادرة</span><span class="tag">' + TOUKHY.length + ' تسجيلًا</span><span class="tag">شبكة تلاوة</span></div><div class="sub">تسجيلات الشيخ النادرة — من مصدر واحد موثّق</div></div></div>';
+        <div><span class="tag">📖 ${r.riw}</span><span class="tag">${r.r}</span><span class="tag">114 سورة</span><span class="tag">استماعك: ${toAr(window.__astats.get('r:' + r.id))}</span></div>
+        <div class="sub">تلاوة السور كاملة بصوت القارئ المغربي</div></div>`).join('') + '</div>' : '') +
+      (showT ? '<div class="aud-sec">🕋 تلاوات نادرة — عبد المنعم الطوخي</div><div class="aud-grid">' +
+      '<div class="aud-card" data-t="1"><div class="nm">عبد المنعم الطوخي</div><div><span class="tag">📖 حفص عن عاصم</span><span class="tag">' + TOUKHY.length + ' تسجيلًا</span><span class="tag">شبكة تلاوة</span><span class="tag">استماعك: ' + toAr(window.__astats.get('t:tk')) + '</span></div><div class="sub">تسجيلات الشيخ النادرة — من مصدر واحد موثّق</div></div></div>' : '');
+    const sel = B.querySelector('#riwSel');
+    if (sel) sel.onchange = () => { window.__riw = sel.value; audRender(); };
     B.querySelectorAll('[data-s]').forEach(el => el.onclick = () => audPush({ k: 'scholar', id: el.dataset.s }));
     B.querySelectorAll('[data-r]').forEach(el => el.onclick = () => audPush({ k: 'reciter', id: el.dataset.r }));
     B.querySelectorAll('[data-t]').forEach(el => el.onclick = () => audPush({ k: 'toukhy' }));
@@ -1955,20 +1967,95 @@ function audRender() {
       B.querySelectorAll('.ep-row').forEach(r => r.classList.toggle('playing', r === el));
     });
   } else if (v.k === 'toukhy') {
-    B.innerHTML = '<div class="aud-sec">عبد المنعم الطوخي — ' + TOUKHY.length + ' تسجيلًا · تلاوات نادرة</div><div class="srcnote" style="margin:6px 0 10px">المصدر: شبكة تلاوة (tilawah.net) — كل التسجيلات من مصدر واحد.</div>' +
-      TOUKHY.map((e, i) => '<div class="ep-row" data-i="' + i + '"><div class="go">▶</div><div class="n">' + e.t + (e.d ? ' <span style="opacity:.7;font-size:11px">— ' + fmtDur(e.d) + '</span>' : '') + '</div></div>').join('');
-    B.querySelectorAll('[data-i]').forEach(el => el.onclick = () => {
-      apPlayList(TOUKHY.map(e => ({ t: e.t, u: e.u })), +el.dataset.i, 'عبد المنعم الطوخي — تلاوات نادرة');
-      B.querySelectorAll('.ep-row').forEach(r => r.classList.toggle('playing', r === el));
+    const groups = window.__tkGroups();
+    const totalD = TOUKHY.reduce((a, e) => a + (e.d || 0), 0);
+    const items = TOUKHY.map((e, i) => ({ t: e.t, u: e.u, d: e.d, i: i, key: 'tk:' + i, dlName: e.t + ' - عبد المنعم الطوخي.mp3', page: (window.__tkPage(e.t) || {}).page || null }));
+    const rowHTML = it =>
+      '<div class="ep-row qRow" data-idx="' + it.i + '">' +
+        '<label class="qChk"><input type="checkbox" data-cs="' + it.i + '" aria-label="تحديد"></label>' +
+        '<span class="qNum">' + (it.i + 1) + '</span>' +
+        '<div class="n qName">' + it.t + (it.d ? ' <span class="qAy">' + fmtDur(it.d) + '</span>' : '') + '</div>' +
+        '<div class="qActs">' +
+          '<button class="qAct" data-act="play" title="تشغيل">▶</button>' +
+          '<button class="qAct" data-act="dl" title="تحميل">⬇</button>' +
+          (it.page ? '<button class="qAct" data-act="go" title="افتح في المصحف">📖</button>' : '') +
+          '<button class="qAct" data-act="rep" title="إبلاغ عن مشكلة">⚠️</button>' +
+        '</div>' +
+      '</div>';
+    B.innerHTML =
+      '<div class="qrHead">' +
+        '<div class="qrName">عبد المنعم الطوخي</div>' +
+        '<div class="qTags"><span class="tag">📖 حفص عن عاصم</span><span class="tag">تلاوات نادرة</span><span class="tag">شبكة تلاوة</span></div>' +
+        '<div class="qCounters">' +
+          '<div class="qC"><b>' + TOUKHY.length + '</b><span>عدد المواد</span></div>' +
+          '<div class="qC"><b>' + fmtDur(totalD) + '</b><span>المدة الإجمالية</span></div>' +
+          '<div class="qC"><b>' + toAr(window.__astats.get('t:tk')) + '</b><span>استماعك على جهازك</span></div>' +
+        '</div>' +
+        '<div class="pg-note" style="margin-top:6px">المصدر: شبكة تلاوة (tilawah.net) — كل التسجيلات من مصدر واحد. التصنيف مُستخرَج من عناوين التسجيلات.</div>' +
+      '</div>' +
+      '<div class="qMulti"><span id="qMSel">المحدَّد: 0</span>' +
+        '<button class="qMBtn gold" id="qMPlay">▶ تشغيل المحدَّد</button>' +
+        '<button class="qMBtn" id="qMAll">تحديد الكل</button>' +
+        '<button class="qMBtn" id="qMNone">إلغاء التحديد</button></div>' +
+      groups.map(g => '<div class="qGroup">🕋 ' + g.name + ' — عدد المواد: ' + g.items.length + '</div>' + g.items.map(it => rowHTML(it)).join('')).join('');
+    window.__wireRows(B, {
+      items: items,
+      label: 'عبد المنعم الطوخي — تلاوات نادرة',
+      play: idx => { window.__astats.bump('t:tk'); apPlayList(items.map(x => ({ t: x.t, u: x.u })), idx, 'عبد المنعم الطوخي — تلاوات نادرة'); B.querySelectorAll('.ep-row').forEach(r => r.classList.toggle('playing', +r.dataset.idx === idx)); },
+      playMany: sel => apPlayList(sel.map(i => ({ t: items[i].t, u: items[i].u })), 0, 'عبد المنعم الطوخي — المحدَّد')
     });
   } else if (v.k === 'reciter') {
     const r = A.reciters.find(x => x.id === v.id);
-    B.innerHTML = `<div class="srcnote" style="margin-bottom:12px">${r.n} — ${r.riw} — اختر السورة</div>` +
-      SURAS.map((S, i) => `<div class="ep-row" data-s="${i+1}"><div class="go">▶</div><div class="n">سورة ${S[1]} <span style="opacity:.65;font-size:10.5px">(${toAr(S[2])} آية)</span></div></div>`).join('');
-    B.querySelectorAll('[data-s]').forEach(el => el.onclick = () => {
-      const list = SURAS.map((S, j) => ({ t: 'سورة ' + S[1], u: r.server + String(j + 1).padStart(3, '0') + '.mp3' }));
-      apPlayList(list, +el.dataset.s - 1, `${r.n} — ${r.riw}`);
-      B.querySelectorAll('.ep-row').forEach(x => x.classList.toggle('playing', x === el));
+    const type = window.__qType || 'all';
+    const all = SURAS.map((S, i) => ({ i: i, s: i + 1, name: S[1], ay: S[2], typ: S[3], page: S[5] }));
+    const rows = all.filter(x => type === 'all' || x.typ === type);
+    const mk = all.filter(x => x.typ === 'مكية').length, md = all.filter(x => x.typ === 'مدنية').length;
+    const totalAy = SURAS.reduce((a, s) => a + s[2], 0);
+    const groups = type === 'all' ? [['🕌 السور المكية', 'مكية'], ['🕌 السور المدنية', 'مدنية']] : [['🕌 ' + (type === 'مكية' ? 'السور المكية' : 'السور المدنية'), type]];
+    const items = all.map(x => ({ t: 'سورة ' + x.name, u: r.server + String(x.s).padStart(3, '0') + '.mp3', i: x.i, key: 'r:' + r.id + ':' + x.s, dlName: r.n + ' - سورة ' + x.name + '.mp3', page: x.page }));
+    const rowHTML = x =>
+      '<div class="ep-row qRow" data-idx="' + x.i + '">' +
+        '<label class="qChk"><input type="checkbox" data-cs="' + x.i + '" aria-label="تحديد"></label>' +
+        '<span class="qNum">' + x.s + '</span>' +
+        '<div class="n qName">سورة ' + x.name + ' <span class="qAy">(' + toAr(x.ay) + ' آية)</span></div>' +
+        '<div class="qActs">' +
+          '<button class="qAct" data-act="play" title="تشغيل">▶</button>' +
+          '<button class="qAct" data-act="dl" title="تحميل">⬇</button>' +
+          '<button class="qAct" data-act="go" title="افتح في المصحف">📖</button>' +
+          '<button class="qAct" data-act="rep" title="إبلاغ عن مشكلة">⚠️</button>' +
+        '</div>' +
+      '</div>';
+    B.innerHTML =
+      '<div class="qrHead">' +
+        '<div class="qrName">' + r.n + '</div>' +
+        '<div class="qTags"><span class="tag">📖 ' + r.riw + '</span><span class="tag">' + r.r + '</span><span class="tag">المصحف كاملًا</span></div>' +
+        '<div class="qCounters">' +
+          '<div class="qC"><b>114</b><span>عدد السور</span></div>' +
+          '<div class="qC"><b>' + totalAy.toLocaleString('en-US') + '</b><span>عدد الآيات</span></div>' +
+          '<div class="qC"><b>' + toAr(window.__astats.get('r:' + r.id)) + '</b><span>استماعك على جهازك</span></div>' +
+        '</div>' +
+        '<div class="qFilter"><b>نوع السورة:</b> <select id="qTypeSel" aria-label="نوع السورة">' +
+          '<option value="all"' + (type === 'all' ? ' selected' : '') + '>كل السور</option>' +
+          '<option value="مكية"' + (type === 'مكية' ? ' selected' : '') + '>مكية (' + mk + ')</option>' +
+          '<option value="مدنية"' + (type === 'مدنية' ? ' selected' : '') + '>مدنية (' + md + ')</option>' +
+        '</select></div>' +
+      '</div>' +
+      '<div class="qMulti"><span id="qMSel">المحدَّد: 0</span>' +
+        '<button class="qMBtn gold" id="qMPlay">▶ تشغيل المحدَّد</button>' +
+        '<button class="qMBtn" id="qMAll">تحديد الكل</button>' +
+        '<button class="qMBtn" id="qMNone">إلغاء التحديد</button></div>' +
+      groups.map(([g, key]) => {
+        const gr = rows.filter(x => x.typ === key);
+        if (!gr.length) return '';
+        return '<div class="qGroup">' + g + ' — عدد المواد: ' + gr.length + '</div>' + gr.map(rowHTML).join('');
+      }).join('');
+    const ts = B.querySelector('#qTypeSel');
+    if (ts) ts.onchange = () => { window.__qType = ts.value; audRender(); };
+    window.__wireRows(B, {
+      items: items,
+      label: r.n + ' — ' + r.riw,
+      play: idx => { window.__astats.bump('r:' + r.id); apPlayList(items.map(x => ({ t: x.t, u: x.u })), idx, r.n + ' — ' + r.riw); B.querySelectorAll('.ep-row').forEach(el => el.classList.toggle('playing', +el.dataset.idx === idx)); },
+      playMany: sel => apPlayList(sel.map(i => ({ t: items[i].t, u: items[i].u })), 0, r.n + ' — المحدَّد')
     });
   }
   B.scrollTop = 0;
@@ -3246,6 +3333,135 @@ html.night .adCell i{color:var(--gold-2)}
   };
   $('#adTest').onclick = () => { playAdhan(); };
   $('#adStop').onclick = () => { stopAdhan(); toast('توقّف الأذان.'); };
+})();
+</script>
+<style>
+.qFilter{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:2px 0 12px;font-size:12px;color:var(--ink)}
+.qFilter select{padding:8px 11px;border-radius:11px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-family:inherit;font-size:12px}
+.qFCount{font-size:11px;color:var(--ink-2)}
+.qrHead{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:15px 16px;margin-bottom:12px}
+.qrName{font-size:18px;font-weight:900;color:var(--emerald)}
+html.night .qrName{color:var(--gold-2)}
+.qTags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.qCounters{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:9px;margin:10px 0 4px}
+.qC{border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;background:var(--paper-2)}
+.qC b{display:block;font-size:17px;color:var(--emerald)}
+html.night .qC b{color:var(--gold-2)}
+.qC span{font-size:10px;color:var(--ink-2)}
+.qGroup{margin:14px 0 6px;padding:9px 13px;border-radius:11px;background:linear-gradient(135deg,var(--emerald),var(--emerald-2));color:#f6efdd;font-size:12px;font-weight:800}
+.qRow{display:flex;align-items:center;gap:9px}
+.qChk{display:flex;align-items:center;cursor:pointer}
+.qChk input{width:17px;height:17px;accent-color:var(--emerald)}
+.qNum{flex:0 0 27px;height:27px;border-radius:50%;background:var(--paper-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--ink-2)}
+.qRow .qName{flex:1;font-size:12.5px}
+.qRow .qAy{opacity:.65;font-size:10.5px}
+.qActs{display:flex;gap:5px;flex:0 0 auto}
+.qAct{width:31px;height:31px;border-radius:9px;border:1px solid var(--line);background:var(--paper-2);cursor:pointer;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;transition:all var(--tr)}
+.qAct:hover{border-color:color-mix(in srgb,var(--gold) 60%,transparent);transform:translateY(-1px)}
+.qMulti{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 4px;padding:9px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--paper);position:sticky;top:0;z-index:3}
+#qMSel{font-size:11.5px;color:var(--ink-2);font-weight:700}
+.qMBtn{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper-2);color:var(--ink);font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit}
+.qMBtn.gold{background:linear-gradient(135deg,var(--emerald),var(--emerald-2));color:#f6efdd;border-color:transparent}
+</style>
+<script>
+(function () {
+  'use strict';
+  const toast = (typeof window.toast === 'function') ? window.toast : function () {};
+  function stats() { try { return JSON.parse(localStorage.getItem('lAudStats') || '{}'); } catch (e) { return {}; } }
+  function statsSave(s) { try { localStorage.setItem('lAudStats', JSON.stringify(s)); } catch (e) {} }
+  window.__astats = {
+    get: k => (stats()[k] || 0),
+    bump: k => { const s = stats(); s[k] = (s[k] || 0) + 1; statsSave(s); },
+    bumpDl: k => { const s = stats(); s['dl_' + k] = (s['dl_' + k] || 0) + 1; statsSave(s); }
+  };
+  window.__riw = 'all';
+  window.__qType = 'all';
+  window.__audSel = new Set();
+  window.__audRep = label => {
+    try {
+      const R = JSON.parse(localStorage.getItem('lReports') || '[]');
+      R.push({ t: label, at: new Date().toISOString() });
+      localStorage.setItem('lReports', JSON.stringify(R.slice(-50)));
+    } catch (e) {}
+    toast('⚠️ سُجِّل بلاغك على جهازك — شكرًا لك');
+  };
+  window.__audGo = page => {
+    try { document.querySelector('#audioLib').classList.remove('open'); } catch (e) {}
+    try { hideCover(); go(page); } catch (e) {}
+  };
+  window.__audDl = (url, fname, key) => {
+    try { window.__astats.bumpDl(key); } catch (e) {}
+    toast('⬇ جارٍ التحميل: ' + fname);
+    fetch(url).then(r => { if (!r.ok) throw new Error('x'); return r.blob(); }).then(b => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = fname;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    }).catch(() => {
+      const a = document.createElement('a');
+      a.href = url; a.download = fname; a.target = '_blank'; a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+  };
+  const norm = s => String(s).replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
+  window.__tkPage = title => {
+    const t = norm(title);
+    let best = null;
+    for (const S of SURAS) {
+      const n = norm(S[1]);
+      if (n.length < 2) continue;
+      const idx = t.indexOf(n);
+      if (idx >= 0 && (!best || idx < best.idx || (idx === best.idx && n.length > best.len))) best = { idx: idx, len: n.length, page: S[5], name: S[1] };
+    }
+    return best;
+  };
+  window.__tkGroups = () => {
+    const map = new Map();
+    TOUKHY.forEach((e, i) => {
+      const b = window.__tkPage(e.t);
+      const key = b ? ('سورة ' + b.name) : 'تسجيلات متعددة';
+      if (!map.has(key)) map.set(key, { name: key, items: [] });
+      map.get(key).items.push({ t: e.t, u: e.u, d: e.d, i: i, key: 'tk:' + i, dlName: e.t + ' - عبد المنعم الطوخي.mp3', page: b ? b.page : null });
+    });
+    return [...map.values()].sort((a, b) => b.items.length - a.items.length);
+  };
+  window.__wireRows = (B, opts) => {
+    window.__audSel = new Set();
+    const sync = () => { const el = B.querySelector('#qMSel'); if (el) el.textContent = 'المحدَّد: ' + window.__audSel.size; };
+    B.querySelectorAll('.qRow').forEach(row => {
+      const idx = +row.dataset.idx;
+      row.addEventListener('click', e => {
+        if (e.target.closest('.qAct') || e.target.closest('.qChk') || e.target.tagName === 'INPUT') return;
+        opts.play(idx);
+      });
+      row.querySelectorAll('.qAct').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const act = btn.dataset.act;
+          const it = opts.items[idx];
+          if (act === 'play') opts.play(idx);
+          else if (act === 'dl') window.__audDl(it.u, it.dlName || (it.t + '.mp3'), it.key);
+          else if (act === 'go' && it.page) window.__audGo(it.page);
+          else if (act === 'rep') window.__audRep(it.t);
+        });
+      });
+      const cb = row.querySelector('input[type="checkbox"]');
+      if (cb) cb.addEventListener('change', () => {
+        if (cb.checked) window.__audSel.add(idx); else window.__audSel.delete(idx);
+        sync();
+      });
+    });
+    const allB = B.querySelector('#qMAll'), noneB = B.querySelector('#qMNone'), playB = B.querySelector('#qMPlay');
+    if (allB) allB.onclick = () => { B.querySelectorAll('.qRow input[type="checkbox"]').forEach(cb => { cb.checked = true; window.__audSel.add(+cb.dataset.cs); }); sync(); };
+    if (noneB) noneB.onclick = () => { B.querySelectorAll('.qRow input[type="checkbox"]').forEach(cb => { cb.checked = false; }); window.__audSel.clear(); sync(); };
+    if (playB) playB.onclick = () => {
+      const sel = [...window.__audSel].sort((a, b) => a - b);
+      if (!sel.length) { toast('حدِّد مواد أولًا ☑'); return; }
+      opts.playMany(sel);
+    };
+    sync();
+  };
 })();
 </script>
 </body></html>
